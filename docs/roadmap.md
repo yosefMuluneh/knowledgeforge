@@ -26,10 +26,16 @@ Branch: `feature/document-ingestion`
 ## 3. Semantic retrieval — in progress
 Branch: `feature/semantic-retrieval`
 
-- [x] Embedding provider contract and configuration (initial implementation; local verification pending)
-- [ ] Vector persistence and similarity search
-- [ ] Workspace-scoped search endpoint
+- [x] Embedding provider contract and configuration (37 tests passed locally)
+- [ ] Vector persistence, migration and backfill (implemented; verification pending)
+- [ ] Workspace-scoped search endpoint (implemented; verification pending)
 - [ ] Vector-only baseline and initial benchmark
+
+### Verification required
+- Resolve and commit uv.lock after adding pgvector.
+- Apply migration 003, run Ruff and pytest against PostgreSQL with pgvector.
+- Configure an embedding provider and verify upload, worker, search and legacy backfill with real embeddings.
+- Establish a labeled vector-only benchmark before marking Stage 3 complete.
 
 ## 4. Hybrid search and reranking — planned
 Branch: `feature/hybrid-retrieval`
