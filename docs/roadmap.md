@@ -5,11 +5,11 @@ Status: Stage 1 in progress. No stage is complete until local verification and r
 ## 1. Project foundation — in progress
 Branch: `feature/project-foundation`
 
-- [ ] Repository structure and documentation
-- [ ] FastAPI health and readiness endpoints
-- [ ] PostgreSQL + pgvector local infrastructure
-- [ ] Database migrations and configuration
-- [ ] Next.js application shell
+- [x] Repository structure and documentation (initial implementation)
+- [x] FastAPI health and readiness endpoints (verification pending)
+- [x] PostgreSQL + pgvector local infrastructure (verification pending)
+- [x] Database migration and configuration (verification pending)
+- [x] Next.js application shell (verification pending)
 - [ ] Backend tests and frontend lint/typecheck/build
 - [ ] Local verification and merge
 
@@ -65,3 +65,9 @@ Branch: `feature/evaluation-observability`
 ## Tracking rules
 
 Update this file with each completed task, verification results and blockers. Do not mark a stage complete until its acceptance checks pass. Review each feature branch before merging to main.
+
+## Verification log
+
+- Foundation files committed on `feature/project-foundation`.
+- Local execution, dependency lockfiles, migration, tests and build remain pending.
+- No merge to main yet.
