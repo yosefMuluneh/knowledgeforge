@@ -1,11 +1,12 @@
 from fastapi import FastAPI, HTTPException
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import settings
+from app.database import engine
+from app.routes import router
 
 app = FastAPI(title="KnowledgeForge API", version="0.1.0")
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+app.include_router(router)
 
 
 @app.get("/health")

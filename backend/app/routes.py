@@ -1,0 +1,107 @@
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+
+from app.config import settings
+from app.database import get_session
+from app.documents import WorkspaceNotFoundError, store_document
+from app.models import Document, Workspace
+from app.storage import DocumentStorage, LocalDocumentStorage
+
+router = APIRouter()
+
+
+class WorkspaceCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class WorkspaceResponse(BaseModel):
+    id: UUID
+    name: str
+    created_at: datetime
+
+
+class DocumentResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    filename: str
+    status: str
+    created_at: datetime
+    error_message: str | None = None
+
+
+def get_storage() -> DocumentStorage:
+    return LocalDocumentStorage(settings.storage_root)
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
+StorageDep = Annotated[DocumentStorage, Depends(get_storage)]
+
+
+@router.post("/workspaces", status_code=201, response_model=WorkspaceResponse)
+def create_workspace(payload: WorkspaceCreate, session: SessionDep) -> WorkspaceResponse:
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Workspace name cannot be blank")
+    workspace = Workspace(name=name)
+    session.add(workspace)
+    session.commit()
+    return WorkspaceResponse(id=workspace.id, name=workspace.name, created_at=workspace.created_at)
+
+
+@router.post(
+    "/workspaces/{workspace_id}/documents", status_code=201, response_model=DocumentResponse
+)
+async def upload_document(
+    workspace_id: UUID,
+    request: Request,
+    session: SessionDep,
+    storage: StorageDep,
+    filename: Annotated[str, Query(min_length=1, max_length=255)],
+) -> DocumentResponse:
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/pdf":
+        raise HTTPException(status_code=415, detail="Expected application/pdf")
+    if not filename.lower().endswith(".pdf") or "/" in filename or "\\" in filename:
+        raise HTTPException(status_code=422, detail="Expected a PDF filename")
+
+    content = bytearray()
+    async for chunk in request.stream():
+        if len(content) + len(chunk) > settings.max_pdf_bytes:
+            raise HTTPException(status_code=413, detail="PDF exceeds upload size limit")
+        content.extend(chunk)
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=422, detail="Invalid PDF header")
+
+    try:
+        document = await run_in_threadpool(
+            store_document, session, storage, workspace_id, filename, bytes(content)
+        )
+    except WorkspaceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Workspace not found") from exc
+    return DocumentResponse(
+        id=document.id,
+        workspace_id=document.workspace_id,
+        filename=document.filename,
+        status=document.status,
+        created_at=document.created_at,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/documents/{document_id}", response_model=DocumentResponse)
+def get_document(workspace_id: UUID, document_id: UUID, session: SessionDep) -> DocumentResponse:
+    document = session.get(Document, document_id)
+    if document is None or document.workspace_id != workspace_id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return DocumentResponse(
+        id=document.id,
+        workspace_id=document.workspace_id,
+        filename=document.filename,
+        status=document.status,
+        created_at=document.created_at,
+        error_message=document.error_message,
+    )
