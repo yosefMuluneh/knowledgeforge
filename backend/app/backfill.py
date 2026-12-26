@@ -1,5 +1,7 @@
 """Backfill legacy completed documents: uv run python -m app.backfill."""
 
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -8,13 +10,18 @@ from app.embeddings import EmbeddingProvider, get_embedding_provider, validate_v
 from app.models import Document, DocumentChunk
 
 
-def backfill(session: Session, provider: EmbeddingProvider) -> int:
-    chunks = session.scalars(
+def backfill(
+    session: Session, provider: EmbeddingProvider, workspace_id: UUID | None = None
+) -> int:
+    statement = (
         select(DocumentChunk)
         .join(Document)
         .where(Document.status == "completed", DocumentChunk.embedding.is_(None))
-        .order_by(DocumentChunk.id)
-        .with_for_update(of=DocumentChunk, skip_locked=True)
+    )
+    if workspace_id is not None:
+        statement = statement.where(Document.workspace_id == workspace_id)
+    chunks = session.scalars(
+        statement.order_by(DocumentChunk.id).with_for_update(of=DocumentChunk, skip_locked=True)
     ).all()
     for start in range(0, len(chunks), 32):
         batch = chunks[start : start + 32]
