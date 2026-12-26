@@ -15,12 +15,12 @@ def test_page_local_order_and_empty_pages():
 
 def test_overlap_and_determinism():
     pages = [PdfPage(1, "alpha beta gamma delta epsilon zeta")]
-    chunks = chunk_pages(pages, chunk_size=16, overlap=6)
-    assert chunks == chunk_pages(pages, chunk_size=16, overlap=6)
+    chunks = chunk_pages(pages, chunk_size=12, overlap=6)
+    assert chunks == chunk_pages(pages, chunk_size=12, overlap=6)
     assert chunks[0].content == "alpha beta"
     assert chunks[1].content.startswith("beta")
     assert chunks[-1].content.endswith("zeta")
-    assert all(0 < len(c.content) <= 16 for c in chunks)
+    assert all(0 < len(c.content) <= 12 for c in chunks)
 
 
 def test_long_unbroken_text_terminates():
