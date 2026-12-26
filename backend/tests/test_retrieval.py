@@ -69,6 +69,6 @@ def test_backfill_legacy_chunks(session):
     chunk.embedding = None
     chunk.embedding_model = None
     session.flush()
-    assert backfill(session, FakeProvider()) == 1
+    assert backfill(session, FakeProvider(), workspace.id) == 1
     assert chunk.embedding_model == "test-model"
-    assert backfill(session, FakeProvider()) == 0
+    assert backfill(session, FakeProvider(), workspace.id) == 0
