@@ -16,7 +16,7 @@ Work on feature branches, run checks locally, review changes and merge only afte
 
 ## Foundation setup
 
-Requirements: Docker with Compose, Python 3.12+, uv, Node.js 20+ and npm.
+Requirements: Docker with Compose, Python 3.12+, uv, Node.js 20+ and pnpm.
 
 From the repository root:
 
@@ -37,11 +37,11 @@ In a second terminal:
 
 ```bash
 cd frontend
-npm install
-npm run lint
-npm run typecheck
-npm run build
-npm run dev
+pnpm install
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm dev
 ```
 
 Web: http://localhost:3000. The database uses host port 5435 by default. Adjust both POSTGRES_PORT and DATABASE_URL in .env if needed.
