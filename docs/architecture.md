@@ -22,3 +22,7 @@ Compare vector-only, lexical-only, hybrid RRF and hybrid plus reranking on the s
 ## Scope boundaries
 
 No billing, autonomous agents, audio/video ingestion or microservices in the initial MVP. Add complexity only when measurements justify it.
+
+## Package management
+
+Node.js: pnpm. Python: uv. Keep their respective lockfiles in version control.
