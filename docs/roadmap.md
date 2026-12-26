@@ -1,17 +1,17 @@
 # KnowledgeForge roadmap
 
-Status: Stage 1 in progress. No stage is complete until local verification and review.
+Status: Stage 1 verified. Stage 2 planned.
 
-## 1. Project foundation — in progress
+## 1. Project foundation — complete
 Branch: `feature/project-foundation`
 
 - [x] Repository structure and documentation (initial implementation)
-- [x] FastAPI health and readiness endpoints (verification pending)
-- [x] PostgreSQL + pgvector local infrastructure (verification pending)
-- [x] Database migration and configuration (verification pending)
-- [x] Next.js application shell (verification pending)
-- [ ] Backend tests and frontend lint/typecheck/build
-- [ ] Local verification and merge
+- [x] FastAPI health and readiness endpoints
+- [x] PostgreSQL + pgvector local infrastructure
+- [x] Database migration and configuration
+- [x] Next.js application shell
+- [x] Backend tests and frontend lint/typecheck/build
+- [x] Local verification
 
 ## 2. Document ingestion — planned
 Branch: `feature/document-ingestion`
@@ -68,9 +68,14 @@ Update this file with each completed task, verification results and blockers. Do
 
 ## Verification log
 
-- Foundation files committed on `feature/project-foundation`.
-- Local execution, dependency lockfiles, migration, tests and build remain pending.
-- No merge to main yet.
+- Foundation implementation committed on `feature/project-foundation`.
+- PostgreSQL and pgvector verified locally; Alembic migration applied.
+- FastAPI health and readiness endpoints passed.
+- Backend pytest and Ruff checks passed.
+- Frontend lint, typecheck and production build passed.
+- ESLint peer dependency conflicts resolved using ESLint 9.
+- uv and pnpm lockfiles committed.
+- Foundation verified and ready to merge into main.
 
 ## Tooling convention
 
