@@ -10,7 +10,9 @@ from starlette.concurrency import run_in_threadpool
 from app.config import settings
 from app.database import get_session
 from app.documents import WorkspaceNotFoundError, store_document
+from app.embeddings import EmbeddingProvider, get_embedding_provider
 from app.models import Document, Workspace
+from app.retrieval import search_chunks
 from app.storage import DocumentStorage, LocalDocumentStorage
 
 router = APIRouter()
@@ -105,3 +107,38 @@ def get_document(workspace_id: UUID, document_id: UUID, session: SessionDep) -> 
         created_at=document.created_at,
         error_message=document.error_message,
     )
+
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    limit: int = Field(default=5, ge=1, le=50)
+
+
+class SearchHit(BaseModel):
+    id: UUID
+    document_id: UUID
+    filename: str
+    page_number: int
+    chunk_index: int
+    content: str
+    distance: float
+
+
+@router.post("/workspaces/{workspace_id}/search", response_model=list[SearchHit])
+def semantic_search(
+    workspace_id: UUID,
+    payload: SearchRequest,
+    session: SessionDep,
+    provider: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],
+) -> list[SearchHit]:
+    if session.get(Workspace, workspace_id) is None:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    query = payload.query.strip()
+    if not query:
+        raise HTTPException(status_code=422, detail="Query cannot be blank")
+    try:
+        return [
+            SearchHit(**row)
+            for row in search_chunks(session, workspace_id, query, payload.limit, provider)
+        ]
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Embedding search unavailable") from exc
