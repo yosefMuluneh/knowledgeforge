@@ -1,7 +1,7 @@
 """Add workspace, document and chunk tables."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "002_document_ingestion"
 down_revision = "001_enable_vector"
