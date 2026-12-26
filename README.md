@@ -16,7 +16,7 @@ Work on feature branches, run checks locally, review changes and merge only afte
 
 ## Foundation setup
 
-Requirements: Docker with Compose, Python 3.12+, uv, Node.js 20+ and pnpm.
+Requirements: Docker with Compose, Python 3.12+, uv, Node.js 26 LTS and pnpm 12.
 
 From the repository root:
 
