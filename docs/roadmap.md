@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stage 1 complete. Stage 2 in progress.
+Status: Stages 1 and 2 complete. Stage 3 planned.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -13,14 +13,15 @@ Branch: `feature/project-foundation`
 - [x] Backend tests and frontend lint/typecheck/build
 - [x] Local verification
 
-## 2. Document ingestion — in progress
+## 2. Document ingestion — complete
 Branch: `feature/document-ingestion`
 
 - [x] Workspace and document models (locally verified)
 - [x] PDF upload and original file storage (locally verified)
 - [x] Page-aware parsing, normalization and chunking (locally verified)
-- [ ] Background jobs, status and failure handling
-- [ ] Tests for upload and ingestion (33 tests passed; worker verification pending)
+- [x] Background jobs, status and failure handling
+- [x] Tests for upload and ingestion (34 tests passed)
+- [x] Live API, worker and PostgreSQL chunk persistence verified with a two-page PDF
 
 ## 3. Semantic retrieval — planned
 Branch: `feature/semantic-retrieval`
@@ -79,7 +80,8 @@ Update this file with each completed task, verification results and blockers. Do
 - Stage 2 models, storage, upload and failure handling: 20 tests passed; Ruff passed.
 - PDF extraction and page-aware chunking verified; 30 tests passed.
 - Ingestion service and retry transitions verified; 33 tests passed.
-- Standalone polling worker and status endpoint implemented; verification pending.
+- Standalone polling worker and status endpoint verified; Ruff passed and 34 tests passed (one Starlette test-client deprecation warning).
+- Live two-page PDF ingestion verified: pending to completed, original storage key persisted, two chunks on pages 1 and 2 with expected text, no error message.
 
 ## Tooling convention
 
