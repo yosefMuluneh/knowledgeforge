@@ -1,1 +1,49 @@
-# knowledgeforge
+# KnowledgeForge
+
+A document intelligence workspace for evidence-grounded question answering. The project builds a reproducible RAG pipeline from PDF ingestion through hybrid retrieval, reranking, cited answers and evaluation.
+
+## Planned stack
+
+- FastAPI, Python, SQLAlchemy and Alembic
+- PostgreSQL with pgvector and full-text search
+- Next.js, TypeScript and Tailwind
+- Background jobs for ingestion; provider abstractions for embeddings and generation
+- Docker Compose, pytest and frontend checks
+
+## Development
+
+Work on feature branches, run checks locally, review changes and merge only after verification. See [roadmap](docs/roadmap.md) for progress and acceptance criteria and [architecture](docs/architecture.md) for decisions.
+
+## Foundation setup
+
+Requirements: Docker with Compose, Python 3.12+, uv, Node.js 26 LTS and pnpm 12.
+
+From the repository root:
+
+```bash
+cp .env.example .env
+docker compose up -d db
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run pytest
+uv run ruff check .
+uv run uvicorn app.main:app --reload
+```
+
+API: http://127.0.0.1:8000/health and /health/ready.
+
+In a second terminal:
+
+```bash
+cd frontend
+pnpm install
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm dev
+```
+
+Web: http://localhost:3000. The database uses host port 5435 by default. Adjust both POSTGRES_PORT and DATABASE_URL in .env if needed.
+
+Foundation is pending local verification. Commit generated dependency lockfiles after installation.

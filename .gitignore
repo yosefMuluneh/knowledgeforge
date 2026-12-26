@@ -1,0 +1,23 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+.DS_Store
+.idea/
+.vscode/
+storage/
+
+# Use pnpm for Node.js
+package-lock.json
+yarn.lock
