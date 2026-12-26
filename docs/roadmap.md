@@ -18,9 +18,9 @@ Branch: `feature/document-ingestion`
 
 - [x] Workspace and document models (locally verified)
 - [x] PDF upload and original file storage (locally verified)
-- [ ] Page-aware parsing, normalization and chunking (parser implemented; verification pending)
+- [x] Page-aware parsing, normalization and chunking (locally verified)
 - [ ] Background jobs, status and failure handling
-- [ ] Tests for upload and ingestion (20 upload/model/storage tests passed; parser verification pending)
+- [ ] Tests for upload and ingestion (33 tests passed; worker verification pending)
 
 ## 3. Semantic retrieval — planned
 Branch: `feature/semantic-retrieval`
@@ -77,7 +77,9 @@ Update this file with each completed task, verification results and blockers. Do
 - uv and pnpm lockfiles committed.
 - Foundation verified and merged into main.
 - Stage 2 models, storage, upload and failure handling: 20 tests passed; Ruff passed.
-- PDF extraction implemented; local dependency lock and verification pending.
+- PDF extraction and page-aware chunking verified; 30 tests passed.
+- Ingestion service and retry transitions verified; 33 tests passed.
+- Standalone polling worker and status endpoint implemented; verification pending.
 
 ## Tooling convention
 
