@@ -1,0 +1,67 @@
+# KnowledgeForge roadmap
+
+Status: Stage 1 in progress. No stage is complete until local verification and review.
+
+## 1. Project foundation — in progress
+Branch: `feature/project-foundation`
+
+- [ ] Repository structure and documentation
+- [ ] FastAPI health and readiness endpoints
+- [ ] PostgreSQL + pgvector local infrastructure
+- [ ] Database migrations and configuration
+- [ ] Next.js application shell
+- [ ] Backend tests and frontend lint/typecheck/build
+- [ ] Local verification and merge
+
+## 2. Document ingestion — planned
+Branch: `feature/document-ingestion`
+
+- [ ] Workspace and document models
+- [ ] PDF upload and original file storage
+- [ ] Page-aware parsing, normalization and chunking
+- [ ] Background jobs, status and failure handling
+- [ ] Tests for upload and ingestion
+
+## 3. Semantic retrieval — planned
+Branch: `feature/semantic-retrieval`
+
+- [ ] Embedding provider and versioned configuration
+- [ ] Vector persistence and similarity search
+- [ ] Workspace-scoped search endpoint
+- [ ] Vector-only baseline and initial benchmark
+
+## 4. Hybrid search and reranking — planned
+Branch: `feature/hybrid-retrieval`
+
+- [ ] PostgreSQL full-text search
+- [ ] Reciprocal rank fusion and deduplication
+- [ ] Cross-encoder reranking
+- [ ] Compare retrieval configurations
+
+## 5. Grounded assistant — planned
+Branch: `feature/grounded-assistant`
+
+- [ ] LLM provider interface and context selection
+- [ ] Answers with resolvable page citations
+- [ ] Insufficient-evidence abstention
+- [ ] Conversation persistence and tests
+
+## 6. Product interface — planned
+Branch: `feature/knowledge-workspace`
+
+- [ ] Workspace and document library
+- [ ] Upload and processing status
+- [ ] Chat and source viewer
+- [ ] Responsive UI and error states
+
+## 7. Evaluation, observability and deployment — planned
+Branch: `feature/evaluation-observability`
+
+- [ ] Curated benchmark and held-out cases
+- [ ] Recall@K, MRR, faithfulness and citation checks
+- [ ] Latency, token usage and tracing
+- [ ] Reproducible results and deployment documentation
+
+## Tracking rules
+
+Update this file with each completed task, verification results and blockers. Do not mark a stage complete until its acceptance checks pass. Review each feature branch before merging to main.
