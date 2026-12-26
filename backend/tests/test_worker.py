@@ -6,11 +6,19 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.database import engine, get_session
+from app.embeddings import EMBEDDING_DIMENSIONS
 from app.main import app
 from app.models import Document, Workspace
 from app.pdf import PdfPage
 from app.storage import LocalDocumentStorage
 from app.worker import process_next_document
+
+
+class FakeProvider:
+    model_id = "test-model"
+
+    def embed(self, texts):
+        return [[1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1) for _ in texts]
 
 
 def test_worker_and_status(tmp_path: Path, monkeypatch):
@@ -31,6 +39,7 @@ def test_worker_and_status(tmp_path: Path, monkeypatch):
                 monkeypatch.setattr("app.worker.Session", lambda engine: nullcontext(session))
                 monkeypatch.setattr("app.worker.settings.storage_root", tmp_path)
                 monkeypatch.setattr("app.ingestion.extract_pdf_pages", lambda _: [PdfPage(1, "Text")])
+                monkeypatch.setattr("app.ingestion.get_embedding_provider", FakeProvider)
                 app.dependency_overrides[get_session] = lambda: session
                 try:
                     with TestClient(app) as client:
