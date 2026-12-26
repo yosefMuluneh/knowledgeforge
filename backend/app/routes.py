@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from app.config import settings
 from app.database import get_session
 from app.documents import WorkspaceNotFoundError, store_document
-from app.models import Workspace
+from app.models import Document, Workspace
 from app.storage import DocumentStorage, LocalDocumentStorage
 
 router = APIRouter()
@@ -32,6 +32,7 @@ class DocumentResponse(BaseModel):
     filename: str
     status: str
     created_at: datetime
+    error_message: str | None = None
 
 
 def get_storage() -> DocumentStorage:
@@ -88,4 +89,19 @@ async def upload_document(
         filename=document.filename,
         status=document.status,
         created_at=document.created_at,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/documents/{document_id}", response_model=DocumentResponse)
+def get_document(workspace_id: UUID, document_id: UUID, session: SessionDep) -> DocumentResponse:
+    document = session.get(Document, document_id)
+    if document is None or document.workspace_id != workspace_id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return DocumentResponse(
+        id=document.id,
+        workspace_id=document.workspace_id,
+        filename=document.filename,
+        status=document.status,
+        created_at=document.created_at,
+        error_message=document.error_message,
     )
