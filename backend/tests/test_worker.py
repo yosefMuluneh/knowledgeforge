@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from pathlib import Path
 from uuid import uuid4
 
@@ -27,7 +28,7 @@ def test_worker_and_status(tmp_path: Path, monkeypatch):
                 document = Document(workspace_id=workspace.id, filename="test.pdf", storage_key=key)
                 session.add(document)
                 session.commit()
-                monkeypatch.setattr("app.worker.Session", lambda engine: session)
+                monkeypatch.setattr("app.worker.Session", lambda engine: nullcontext(session))
                 monkeypatch.setattr("app.worker.settings.storage_root", tmp_path)
                 monkeypatch.setattr("app.ingestion.extract_pdf_pages", lambda _: [PdfPage(1, "Text")])
                 app.dependency_overrides[get_session] = lambda: session
