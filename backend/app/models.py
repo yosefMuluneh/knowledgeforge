@@ -3,6 +3,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -14,6 +15,9 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+from app.embeddings import EMBEDDING_DIMENSIONS
 
 
 class Base(DeclarativeBase):
@@ -70,5 +74,8 @@ class DocumentChunk(Base):
     chunk_index: Mapped[int] = mapped_column(Integer)
     page_number: Mapped[int] = mapped_column(Integer)
     content: Mapped[str] = mapped_column(Text)
+
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    embedding_model: Mapped[str | None] = mapped_column(String(500))
 
     document: Mapped["Document"] = relationship(back_populates="chunks")
