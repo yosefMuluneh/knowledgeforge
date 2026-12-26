@@ -71,3 +71,7 @@ Update this file with each completed task, verification results and blockers. Do
 - Foundation files committed on `feature/project-foundation`.
 - Local execution, dependency lockfiles, migration, tests and build remain pending.
 - No merge to main yet.
+
+## Tooling convention
+
+Use pnpm exclusively for Node.js dependencies and scripts, and uv for Python environments, dependencies and commands. Commit `frontend/pnpm-lock.yaml` and `backend/uv.lock` after local installation. Do not commit npm or Yarn lockfiles.
