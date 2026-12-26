@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stages 1 and 2 complete. Stage 3 planned.
+Status: Stages 1 and 2 complete. Stage 3 in progress.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -23,10 +23,10 @@ Branch: `feature/document-ingestion`
 - [x] Tests for upload and ingestion (34 tests passed)
 - [x] Live API, worker and PostgreSQL chunk persistence verified with a two-page PDF
 
-## 3. Semantic retrieval — planned
+## 3. Semantic retrieval — in progress
 Branch: `feature/semantic-retrieval`
 
-- [ ] Embedding provider and versioned configuration
+- [x] Embedding provider contract and configuration (initial implementation; local verification pending)
 - [ ] Vector persistence and similarity search
 - [ ] Workspace-scoped search endpoint
 - [ ] Vector-only baseline and initial benchmark
