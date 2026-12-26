@@ -16,7 +16,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-
 from app.embeddings import EMBEDDING_DIMENSIONS
 
 
