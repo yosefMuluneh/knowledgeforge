@@ -14,4 +14,36 @@ A document intelligence workspace for evidence-grounded question answering. The 
 
 Work on feature branches, run checks locally, review changes and merge only after verification. See [roadmap](docs/roadmap.md) for progress and acceptance criteria and [architecture](docs/architecture.md) for decisions.
 
-Foundation setup instructions will be added as the implementation is verified.
+## Foundation setup
+
+Requirements: Docker with Compose, Python 3.12+, uv, Node.js 20+ and npm.
+
+From the repository root:
+
+```bash
+cp .env.example .env
+docker compose up -d db
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run pytest
+uv run ruff check .
+uv run uvicorn app.main:app --reload
+```
+
+API: http://127.0.0.1:8000/health and /health/ready.
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run lint
+npm run typecheck
+npm run build
+npm run dev
+```
+
+Web: http://localhost:3000. The database uses host port 5435 by default. Adjust both POSTGRES_PORT and DATABASE_URL in .env if needed.
+
+Foundation is pending local verification. Commit generated dependency lockfiles after installation.
