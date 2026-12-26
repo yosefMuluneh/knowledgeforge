@@ -60,3 +60,13 @@ class OpenAICompatibleEmbeddings:
         vectors = [item["embedding"] for item in ordered]
         validate_vectors(vectors, len(texts))
         return vectors
+
+
+def get_embedding_provider() -> EmbeddingProvider:
+    from app.config import settings
+
+    return OpenAICompatibleEmbeddings(
+        base_url=settings.embedding_base_url,
+        api_key=settings.embedding_api_key.get_secret_value(),
+        model=settings.embedding_model,
+    )
