@@ -75,3 +75,7 @@ Update this file with each completed task, verification results and blockers. Do
 ## Tooling convention
 
 Use pnpm exclusively for Node.js dependencies and scripts, and uv for Python environments, dependencies and commands. Commit `frontend/pnpm-lock.yaml` and `backend/uv.lock` after local installation. Do not commit npm or Yarn lockfiles.
+
+## Dependency refresh
+
+Foundation dependencies refreshed to current stable lines before initial local installation. Resolve and verify with pnpm and uv; commit lockfiles after successful checks. TypeScript is constrained to the version range supported by the Next.js ESLint configuration.
