@@ -26,3 +26,7 @@ No billing, autonomous agents, audio/video ingestion or microservices in the ini
 ## Package management
 
 Node.js: pnpm. Python: uv. Keep their respective lockfiles in version control.
+
+## Dependency version policy
+
+Start with current stable releases, not prereleases. Prefer the newest mutually compatible versions; keep TypeScript within the range supported by eslint-config-next. Pin the package manager and commit pnpm and uv lockfiles after verification. Review upgrades explicitly rather than floating production installs.
