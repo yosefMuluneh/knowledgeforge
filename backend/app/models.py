@@ -63,4 +63,3 @@ class DocumentChunk(Base):
     content: Mapped[str] = mapped_column(Text)
 
     document: Mapped["Document"] = relationship(back_populates="chunks")
-}
