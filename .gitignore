@@ -17,3 +17,7 @@ dist/
 .idea/
 .vscode/
 storage/
+
+# Use pnpm for Node.js
+package-lock.json
+yarn.lock
