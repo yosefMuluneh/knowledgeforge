@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stage 1 verified. Stage 2 planned.
+Status: Stage 1 complete. Stage 2 in progress.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -13,14 +13,14 @@ Branch: `feature/project-foundation`
 - [x] Backend tests and frontend lint/typecheck/build
 - [x] Local verification
 
-## 2. Document ingestion — planned
+## 2. Document ingestion — in progress
 Branch: `feature/document-ingestion`
 
-- [ ] Workspace and document models
-- [ ] PDF upload and original file storage
-- [ ] Page-aware parsing, normalization and chunking
+- [x] Workspace and document models (locally verified)
+- [x] PDF upload and original file storage (locally verified)
+- [ ] Page-aware parsing, normalization and chunking (parser implemented; verification pending)
 - [ ] Background jobs, status and failure handling
-- [ ] Tests for upload and ingestion
+- [ ] Tests for upload and ingestion (20 upload/model/storage tests passed; parser verification pending)
 
 ## 3. Semantic retrieval — planned
 Branch: `feature/semantic-retrieval`
@@ -75,7 +75,9 @@ Update this file with each completed task, verification results and blockers. Do
 - Frontend lint, typecheck and production build passed.
 - ESLint peer dependency conflicts resolved using ESLint 9.
 - uv and pnpm lockfiles committed.
-- Foundation verified and ready to merge into main.
+- Foundation verified and merged into main.
+- Stage 2 models, storage, upload and failure handling: 20 tests passed; Ruff passed.
+- PDF extraction implemented; local dependency lock and verification pending.
 
 ## Tooling convention
 
