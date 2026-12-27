@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -11,7 +12,7 @@ from app.config import settings
 from app.database import get_session
 from app.documents import WorkspaceNotFoundError, store_document
 from app.embeddings import EmbeddingProvider, get_embedding_provider
-from app.models import Document, Workspace
+from app.models import Document, DocumentChunk, Workspace
 from app.retrieval import search_chunks
 from app.storage import DocumentStorage, LocalDocumentStorage
 
@@ -26,6 +27,14 @@ class WorkspaceResponse(BaseModel):
     id: UUID
     name: str
     created_at: datetime
+
+
+class ChunkResponse(BaseModel):
+    id: UUID
+    document_id: UUID
+    page_number: int
+    chunk_index: int
+    content: str
 
 
 class DocumentResponse(BaseModel):
@@ -43,6 +52,35 @@ def get_storage() -> DocumentStorage:
 
 SessionDep = Annotated[Session, Depends(get_session)]
 StorageDep = Annotated[DocumentStorage, Depends(get_storage)]
+
+
+@router.get("/workspaces", response_model=list[WorkspaceResponse])
+def list_workspaces(session: SessionDep) -> list[Workspace]:
+    return list(session.scalars(select(Workspace).order_by(Workspace.created_at, Workspace.id)))
+
+
+@router.get("/workspaces/{workspace_id}/documents", response_model=list[DocumentResponse])
+def list_documents(workspace_id: UUID, session: SessionDep) -> list[Document]:
+    if session.get(Workspace, workspace_id) is None:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    return list(session.scalars(
+        select(Document).where(Document.workspace_id == workspace_id)
+        .order_by(Document.created_at, Document.id)
+    ))
+
+
+@router.get(
+    "/workspaces/{workspace_id}/documents/{document_id}/chunks",
+    response_model=list[ChunkResponse],
+)
+def list_chunks(workspace_id: UUID, document_id: UUID, session: SessionDep) -> list[DocumentChunk]:
+    document = session.get(Document, document_id)
+    if document is None or document.workspace_id != workspace_id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return list(session.scalars(
+        select(DocumentChunk).where(DocumentChunk.document_id == document_id)
+        .order_by(DocumentChunk.chunk_index)
+    ))
 
 
 @router.post("/workspaces", status_code=201, response_model=WorkspaceResponse)
