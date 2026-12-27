@@ -4,13 +4,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.database import get_session
 from app.documents import WorkspaceNotFoundError, store_document
-from app.models import Document, Workspace
+from app.embeddings import EmbeddingProvider, get_embedding_provider
+from app.models import Document, DocumentChunk, Workspace
+from app.retrieval import search_chunks
 from app.storage import DocumentStorage, LocalDocumentStorage
 
 router = APIRouter()
@@ -24,6 +27,14 @@ class WorkspaceResponse(BaseModel):
     id: UUID
     name: str
     created_at: datetime
+
+
+class ChunkResponse(BaseModel):
+    id: UUID
+    document_id: UUID
+    page_number: int
+    chunk_index: int
+    content: str
 
 
 class DocumentResponse(BaseModel):
@@ -41,6 +52,35 @@ def get_storage() -> DocumentStorage:
 
 SessionDep = Annotated[Session, Depends(get_session)]
 StorageDep = Annotated[DocumentStorage, Depends(get_storage)]
+
+
+@router.get("/workspaces", response_model=list[WorkspaceResponse])
+def list_workspaces(session: SessionDep) -> list[Workspace]:
+    return list(session.scalars(select(Workspace).order_by(Workspace.created_at, Workspace.id)))
+
+
+@router.get("/workspaces/{workspace_id}/documents", response_model=list[DocumentResponse])
+def list_documents(workspace_id: UUID, session: SessionDep) -> list[Document]:
+    if session.get(Workspace, workspace_id) is None:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    return list(session.scalars(
+        select(Document).where(Document.workspace_id == workspace_id)
+        .order_by(Document.created_at, Document.id)
+    ))
+
+
+@router.get(
+    "/workspaces/{workspace_id}/documents/{document_id}/chunks",
+    response_model=list[ChunkResponse],
+)
+def list_chunks(workspace_id: UUID, document_id: UUID, session: SessionDep) -> list[DocumentChunk]:
+    document = session.get(Document, document_id)
+    if document is None or document.workspace_id != workspace_id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return list(session.scalars(
+        select(DocumentChunk).where(DocumentChunk.document_id == document_id)
+        .order_by(DocumentChunk.chunk_index)
+    ))
 
 
 @router.post("/workspaces", status_code=201, response_model=WorkspaceResponse)
@@ -105,3 +145,38 @@ def get_document(workspace_id: UUID, document_id: UUID, session: SessionDep) -> 
         created_at=document.created_at,
         error_message=document.error_message,
     )
+
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    limit: int = Field(default=5, ge=1, le=50)
+
+
+class SearchHit(BaseModel):
+    id: UUID
+    document_id: UUID
+    filename: str
+    page_number: int
+    chunk_index: int
+    content: str
+    distance: float
+
+
+@router.post("/workspaces/{workspace_id}/search", response_model=list[SearchHit])
+def semantic_search(
+    workspace_id: UUID,
+    payload: SearchRequest,
+    session: SessionDep,
+    provider: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],
+) -> list[SearchHit]:
+    if session.get(Workspace, workspace_id) is None:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    query = payload.query.strip()
+    if not query:
+        raise HTTPException(status_code=422, detail="Query cannot be blank")
+    try:
+        return [
+            SearchHit(**row)
+            for row in search_chunks(session, workspace_id, query, payload.limit, provider)
+        ]
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Embedding search unavailable") from exc

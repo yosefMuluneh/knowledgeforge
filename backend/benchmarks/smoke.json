@@ -1,0 +1,20 @@
+[
+  {
+    "query": "How does KnowledgeForge process documents?",
+    "relevant": [
+      {
+        "filename": "test.pdf",
+        "chunk_index": 0
+      }
+    ]
+  },
+  {
+    "query": "How are embeddings used for retrieval and grounded answers?",
+    "relevant": [
+      {
+        "filename": "test.pdf",
+        "chunk_index": 1
+      }
+    ]
+  }
+]

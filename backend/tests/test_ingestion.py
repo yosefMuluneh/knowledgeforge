@@ -6,10 +6,23 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import engine
+from app.embeddings import EMBEDDING_DIMENSIONS
 from app.ingestion import DocumentNotFoundError, DocumentStateError, process_document
 from app.models import Document, DocumentChunk, Workspace
 from app.pdf import PdfPage, PdfParsingError
 from app.storage import LocalDocumentStorage
+
+
+class FakeEmbeddings:
+    model_id = "test-model"
+
+    def embed(self, texts):
+        return [[1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1) for _ in texts]
+
+
+@pytest.fixture(autouse=True)
+def fake_embeddings(monkeypatch):
+    monkeypatch.setattr("app.ingestion.get_embedding_provider", FakeEmbeddings)
 
 
 @pytest.fixture
@@ -55,6 +68,7 @@ def test_process_document(session: Session, tmp_path: Path, monkeypatch):
         (0, 1, "First page"),
         (1, 2, "Second page"),
     ]
+    assert all(c.embedding is not None and c.embedding_model == 'test-model' for c in chunks)
     with pytest.raises(DocumentStateError):
         process_document(session, storage, document.id)
 
