@@ -5,7 +5,7 @@ import math
 from typing import Protocol
 from urllib.request import Request, urlopen
 
-EMBEDDING_DIMENSIONS = 1536
+EMBEDDING_DIMENSIONS = 1024
 
 
 class EmbeddingProvider(Protocol):
