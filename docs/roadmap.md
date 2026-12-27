@@ -35,13 +35,16 @@ Branch: `feature/semantic-retrieval`
 ### Verification required
 - Smoke benchmark passed locally; larger held-out evaluation remains Stage 7.
 
-## 4. Hybrid search and reranking — in progress
+## 4. Hybrid search and reranking — implemented, verification pending
 Branch: `feature/hybrid-retrieval`
 
-- [ ] PostgreSQL full-text search
-- [ ] Reciprocal rank fusion and deduplication
-- [ ] Cross-encoder reranking
-- [ ] Compare retrieval configurations
+- [x] PostgreSQL full-text search and GIN migration (local verification pending)
+- [x] Reciprocal rank fusion and deduplication
+- [x] Optional TEI cross-encoder provider (live verification pending)
+- [x] Comparison benchmark and initial tests
+- [ ] Run local migration, Ruff, pytest and live API checks
+- [ ] Compare retrieval configurations on live corpus
+- [ ] Verify optional reranker service and review before merge
 
 ## 5. Grounded assistant — planned
 Branch: `feature/grounded-assistant`
