@@ -4,10 +4,10 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.database import engine
+from app.embeddings import EMBEDDING_DIMENSIONS
 from app.hybrid import hybrid_search, lexical_search, reciprocal_rank_fusion
 from app.models import Document, DocumentChunk, Workspace
 from app.reranking import rerank
-from app.embeddings import EMBEDDING_DIMENSIONS
 
 
 class Provider:
@@ -48,17 +48,28 @@ def test_lexical_and_hybrid_workspace_scope():
                 a, b = Workspace(name="A"), Workspace(name="B")
                 session.add_all([a, b])
                 session.flush()
+
                 def add(workspace, content, status="completed"):
-                    doc = Document(workspace_id=workspace.id, filename="test.pdf",
-                                   storage_key=str(uuid4()), status=status)
+                    doc = Document(
+                        workspace_id=workspace.id,
+                        filename="test.pdf",
+                        storage_key=str(uuid4()),
+                        status=status,
+                    )
                     session.add(doc)
                     session.flush()
-                    chunk = DocumentChunk(document_id=doc.id, chunk_index=0, page_number=1,
-                                          content=content, embedding=Provider().embed([content])[0],
-                                          embedding_model=Provider.model_id)
+                    chunk = DocumentChunk(
+                        document_id=doc.id,
+                        chunk_index=0,
+                        page_number=1,
+                        content=content,
+                        embedding=Provider().embed([content])[0],
+                        embedding_model=Provider.model_id,
+                    )
                     session.add(chunk)
                     session.flush()
                     return chunk.id
+
                 good = add(a, "Zephyr invoice ZX900")
                 add(b, "Zephyr invoice ZX900")
                 add(a, "Zephyr invoice ZX900", "failed")

@@ -15,8 +15,7 @@ class FakeProvider:
 
     def embed(self, texts):
         return [
-            ([0.0, 1.0] if "other" in text else [1.0, 0.0])
-            + [0.0] * (EMBEDDING_DIMENSIONS - 2)
+            ([0.0, 1.0] if "other" in text else [1.0, 0.0]) + [0.0] * (EMBEDDING_DIMENSIONS - 2)
             for text in texts
         ]
 
@@ -33,13 +32,19 @@ def session():
 
 
 def add_chunk(session, workspace, content, status="completed", model="test-model"):
-    doc = Document(workspace_id=workspace.id, filename="test.pdf",
-                   storage_key=str(uuid4()), status=status)
+    doc = Document(
+        workspace_id=workspace.id, filename="test.pdf", storage_key=str(uuid4()), status=status
+    )
     session.add(doc)
     session.flush()
-    chunk = DocumentChunk(document_id=doc.id, chunk_index=0, page_number=1,
-                          content=content, embedding=FakeProvider().embed([content])[0],
-                          embedding_model=model)
+    chunk = DocumentChunk(
+        document_id=doc.id,
+        chunk_index=0,
+        page_number=1,
+        content=content,
+        embedding=FakeProvider().embed([content])[0],
+        embedding_model=model,
+    )
     session.add(chunk)
     session.flush()
     return chunk

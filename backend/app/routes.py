@@ -12,10 +12,10 @@ from app.config import settings
 from app.database import get_session
 from app.documents import WorkspaceNotFoundError, store_document
 from app.embeddings import EmbeddingProvider, get_embedding_provider
-from app.models import Document, DocumentChunk, Workspace
-from app.retrieval import search_chunks
 from app.hybrid import hybrid_search, lexical_search
+from app.models import Document, DocumentChunk, Workspace
 from app.reranking import TEIReranker
+from app.retrieval import search_chunks
 from app.storage import DocumentStorage, LocalDocumentStorage
 
 router = APIRouter()
@@ -65,10 +65,13 @@ def list_workspaces(session: SessionDep) -> list[Workspace]:
 def list_documents(workspace_id: UUID, session: SessionDep) -> list[Document]:
     if session.get(Workspace, workspace_id) is None:
         raise HTTPException(status_code=404, detail="Workspace not found")
-    return list(session.scalars(
-        select(Document).where(Document.workspace_id == workspace_id)
-        .order_by(Document.created_at, Document.id)
-    ))
+    return list(
+        session.scalars(
+            select(Document)
+            .where(Document.workspace_id == workspace_id)
+            .order_by(Document.created_at, Document.id)
+        )
+    )
 
 
 @router.get(
@@ -79,10 +82,13 @@ def list_chunks(workspace_id: UUID, document_id: UUID, session: SessionDep) -> l
     document = session.get(Document, document_id)
     if document is None or document.workspace_id != workspace_id:
         raise HTTPException(status_code=404, detail="Document not found")
-    return list(session.scalars(
-        select(DocumentChunk).where(DocumentChunk.document_id == document_id)
-        .order_by(DocumentChunk.chunk_index)
-    ))
+    return list(
+        session.scalars(
+            select(DocumentChunk)
+            .where(DocumentChunk.document_id == document_id)
+            .order_by(DocumentChunk.chunk_index)
+        )
+    )
 
 
 @router.post("/workspaces", status_code=201, response_model=WorkspaceResponse)
@@ -147,6 +153,7 @@ def get_document(workspace_id: UUID, document_id: UUID, session: SessionDep) -> 
         created_at=document.created_at,
         error_message=document.error_message,
     )
+
 
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
@@ -215,7 +222,9 @@ def search_hybrid(
     if not query:
         raise HTTPException(status_code=422, detail="Query cannot be blank")
     if payload.rerank and (payload.mode != "hybrid" or not settings.reranker_base_url):
-        raise HTTPException(status_code=422, detail="Reranking requires hybrid mode and configuration")
+        raise HTTPException(
+            status_code=422, detail="Reranking requires hybrid mode and configuration"
+        )
     try:
         if payload.mode == "lexical":
             rows = lexical_search(session, workspace_id, query, payload.limit)

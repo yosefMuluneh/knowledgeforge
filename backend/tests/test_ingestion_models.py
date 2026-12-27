@@ -81,7 +81,9 @@ def test_invalid_chunk_page_rejected(db_session: Session) -> None:
     db_session.add(workspace)
     db_session.flush()
     with pytest.raises(IntegrityError), db_session.begin_nested():
-        db_session.add(DocumentChunk(document_id=document.id, chunk_index=0, page_number=0, content="Text"))
+        db_session.add(
+            DocumentChunk(document_id=document.id, chunk_index=0, page_number=0, content="Text")
+        )
         db_session.flush()
 
 
@@ -93,5 +95,7 @@ def test_duplicate_chunk_index_rejected(db_session: Session) -> None:
     db_session.add(workspace)
     db_session.flush()
     with pytest.raises(IntegrityError), db_session.begin_nested():
-        db_session.add(DocumentChunk(document_id=document.id, chunk_index=0, page_number=2, content="Second"))
+        db_session.add(
+            DocumentChunk(document_id=document.id, chunk_index=0, page_number=2, content="Second")
+        )
         db_session.flush()

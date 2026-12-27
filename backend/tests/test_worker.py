@@ -38,7 +38,9 @@ def test_worker_and_status(tmp_path: Path, monkeypatch):
                 session.commit()
                 monkeypatch.setattr("app.worker.Session", lambda engine: nullcontext(session))
                 monkeypatch.setattr("app.worker.settings.storage_root", tmp_path)
-                monkeypatch.setattr("app.ingestion.extract_pdf_pages", lambda _: [PdfPage(1, "Text")])
+                monkeypatch.setattr(
+                    "app.ingestion.extract_pdf_pages", lambda _: [PdfPage(1, "Text")]
+                )
                 monkeypatch.setattr("app.ingestion.get_embedding_provider", FakeProvider)
                 app.dependency_overrides[get_session] = lambda: session
                 try:
@@ -48,9 +50,12 @@ def test_worker_and_status(tmp_path: Path, monkeypatch):
                         assert process_next_document()
                         assert client.get(url).json()["status"] == "completed"
                         assert not process_next_document()
-                        assert client.get(
-                            f"/workspaces/{other.id}/documents/{document.id}"
-                        ).status_code == 404
+                        assert (
+                            client.get(
+                                f"/workspaces/{other.id}/documents/{document.id}"
+                            ).status_code
+                            == 404
+                        )
                 finally:
                     app.dependency_overrides.clear()
         finally:

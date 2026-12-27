@@ -14,8 +14,11 @@ def upgrade() -> None:
     op.add_column("document_chunks", sa.Column("embedding", Vector(1536), nullable=True))
     op.add_column("document_chunks", sa.Column("embedding_model", sa.String(500), nullable=True))
     op.create_index(
-        "ix_chunks_embedding_cosine", "document_chunks", ["embedding"],
-        postgresql_using="hnsw", postgresql_ops={"embedding": "vector_cosine_ops"},
+        "ix_chunks_embedding_cosine",
+        "document_chunks",
+        ["embedding"],
+        postgresql_using="hnsw",
+        postgresql_ops={"embedding": "vector_cosine_ops"},
     )
 
 

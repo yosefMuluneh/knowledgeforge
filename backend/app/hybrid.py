@@ -1,4 +1,5 @@
 """Lexical retrieval and reciprocal rank fusion for workspace-scoped chunks."""
+
 from uuid import UUID
 
 from sqlalchemy import func, literal_column, select
@@ -6,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.embeddings import EmbeddingProvider
 from app.models import Document, DocumentChunk
-from app.retrieval import search_chunks
 from app.reranking import Reranker, rerank
+from app.retrieval import search_chunks
 
 
 def lexical_search(session: Session, workspace_id: UUID, query: str, limit: int) -> list[dict]:
@@ -18,12 +19,21 @@ def lexical_search(session: Session, workspace_id: UUID, query: str, limit: int)
     terms = func.websearch_to_tsquery(config, query)
     rank = func.ts_rank_cd(vector, terms).label("lexical_score")
     rows = session.execute(
-        select(DocumentChunk.id, DocumentChunk.document_id, Document.filename,
-               DocumentChunk.page_number, DocumentChunk.chunk_index,
-               DocumentChunk.content, rank)
+        select(
+            DocumentChunk.id,
+            DocumentChunk.document_id,
+            Document.filename,
+            DocumentChunk.page_number,
+            DocumentChunk.chunk_index,
+            DocumentChunk.content,
+            rank,
+        )
         .join(Document, Document.id == DocumentChunk.document_id)
-        .where(Document.workspace_id == workspace_id, Document.status == "completed",
-               vector.op("@@")(terms))
+        .where(
+            Document.workspace_id == workspace_id,
+            Document.status == "completed",
+            vector.op("@@")(terms),
+        )
         .order_by(rank.desc(), DocumentChunk.id)
         .limit(limit)
     ).mappings()
@@ -47,8 +57,14 @@ def reciprocal_rank_fusion(lists: list[list[dict]], limit: int, k: int = 60) -> 
     return sorted(hits.values(), key=lambda row: (-row["rrf_score"], str(row["id"])))[:limit]
 
 
-def hybrid_search(session: Session, workspace_id: UUID, query: str, limit: int,
-                  provider: EmbeddingProvider, reranker: Reranker | None = None) -> list[dict]:
+def hybrid_search(
+    session: Session,
+    workspace_id: UUID,
+    query: str,
+    limit: int,
+    provider: EmbeddingProvider,
+    reranker: Reranker | None = None,
+) -> list[dict]:
     candidates = min(100, max(20, limit * 2))
     semantic = search_chunks(session, workspace_id, query, candidates, provider)
     lexical = lexical_search(session, workspace_id, query, candidates)

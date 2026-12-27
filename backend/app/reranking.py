@@ -1,4 +1,5 @@
 """Optional cross-encoder reranking via Hugging Face TEI."""
+
 import json
 import math
 from typing import Protocol
@@ -19,17 +20,24 @@ class TEIReranker:
             return []
         request = Request(
             f"{self.base_url}/rerank",
-            data=json.dumps({"query": query, "texts": texts, "raw_scores": True,
-                             "truncate": True}).encode(),
-            headers={"Content-Type": "application/json"}, method="POST",
+            data=json.dumps(
+                {"query": query, "texts": texts, "raw_scores": True, "truncate": True}
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
         )
         with urlopen(request, timeout=self.timeout) as response:
             rows = json.load(response)
         scores: dict[int, float] = {}
         for row in rows:
             index, score = row["index"], row["score"]
-            if (type(index) is not int or index in scores or not 0 <= index < len(texts)
-                    or type(score) not in (int, float) or not math.isfinite(score)):
+            if (
+                type(index) is not int
+                or index in scores
+                or not 0 <= index < len(texts)
+                or type(score) not in (int, float)
+                or not math.isfinite(score)
+            ):
                 raise ValueError("Invalid reranker response")
             scores[index] = float(score)
         if len(scores) != len(texts):

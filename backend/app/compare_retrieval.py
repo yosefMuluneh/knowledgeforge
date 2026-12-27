@@ -1,4 +1,5 @@
 """Compare chunk-level semantic, lexical and hybrid retrieval on the same cases."""
+
 import argparse
 import json
 from pathlib import Path
@@ -8,12 +9,12 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.benchmark import score
+from app.config import settings
 from app.database import engine
 from app.embeddings import get_embedding_provider
 from app.hybrid import hybrid_search, lexical_search
 from app.reranking import TEIReranker
 from app.retrieval import search_chunks
-from app.config import settings
 
 
 def compare(session, provider, workspace_id, cases, k, reranker=None):
@@ -36,20 +37,36 @@ def compare(session, provider, workspace_id, cases, k, reranker=None):
             elif mode == "lexical":
                 hits = lexical_search(session, workspace_id, query, k)
             else:
-                hits = hybrid_search(session, workspace_id, query, k, provider,
-                                     reranker if mode == "hybrid_reranked" else None)
+                hits = hybrid_search(
+                    session,
+                    workspace_id,
+                    query,
+                    k,
+                    provider,
+                    reranker if mode == "hybrid_reranked" else None,
+                )
             latency = (perf_counter() - start) * 1000
             ranked = [(hit["filename"], hit["chunk_index"]) for hit in hits]
-            rows.append({"query": query, "ranked": ranked, **score(ranked, relevant),
-                         "latency_ms": round(latency, 2)})
+            rows.append(
+                {
+                    "query": query,
+                    "ranked": ranked,
+                    **score(ranked, relevant),
+                    "latency_ms": round(latency, 2),
+                }
+            )
         results[mode] = {
             "cases": rows,
             "mean_recall_at_k": sum(r["recall"] for r in rows) / len(rows),
             "mrr_at_k": sum(r["reciprocal_rank"] for r in rows) / len(rows),
             "mean_latency_ms": round(sum(r["latency_ms"] for r in rows) / len(rows), 2),
         }
-    return {"workspace_id": str(workspace_id), "model": provider.model_id, "k": k,
-            "results": results}
+    return {
+        "workspace_id": str(workspace_id),
+        "model": provider.model_id,
+        "k": k,
+        "results": results,
+    }
 
 
 def main():
@@ -64,8 +81,9 @@ def main():
     reranker = TEIReranker(settings.reranker_base_url) if args.rerank else None
     cases = json.loads(args.cases.read_text())
     with Session(engine) as session:
-        result = compare(session, get_embedding_provider(), args.workspace_id, cases,
-                         args.k, reranker)
+        result = compare(
+            session, get_embedding_provider(), args.workspace_id, cases, args.k, reranker
+        )
     print(json.dumps(result, indent=2))
 
 

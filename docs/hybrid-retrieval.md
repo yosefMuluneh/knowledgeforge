@@ -58,5 +58,28 @@ Add `--rerank` only when the TEI service is configured and running.
 The comparison reports per-case rankings, Recall@K, MRR@K and elapsed time.
 Labels use filename and chunk index; filenames must be unique within the workspace.
 Cold starts and fixed execution order can bias latency. Use a larger held-out
-corpus for quality claims. Local verification and live reranker validation
-remain pending.
+corpus for quality claims.
+
+## Local benchmark results
+
+The smoke benchmark used two labeled queries against one PDF, with K=2.
+The embedding model was Qwen3-Embedding 0.6B and the optional TEI
+reranker was BAAI/bge-reranker-base.
+
+| Retrieval method | Recall@2 | MRR@2 | Mean latency |
+|---|---:|---:|---:|
+| Semantic | 1.00 | 1.00 | 948.13 ms |
+| Lexical | 0.50 | 0.50 | 9.36 ms |
+| Hybrid | 1.00 | 1.00 | 143.07 ms |
+| Hybrid + reranking | 1.00 | 1.00 | 429 ms |
+
+The semantic run included a cold embedding request. These results are
+a smoke test, not a statistically meaningful comparison. Reranking
+did not improve the measured ranking metrics on this small dataset.
+
+## Verification
+
+- Ruff lint and formatting checks passed.
+- All 50 automated tests passed.
+- Live PostgreSQL retrieval and TEI reranking were verified locally.
+- One Starlette test-client deprecation warning remains.
