@@ -19,3 +19,44 @@ Keep the semantic endpoint unchanged. Add lexical and hybrid retrieval with the 
 - Existing semantic endpoint and tests remain unchanged in behavior.
 - Ruff, pytest and live PostgreSQL integration checks pass.
 - Record benchmark results and limitations before merging.
+
+## Implementation and local verification
+
+The lexical index is a GIN expression index over English `to_tsvector`; queries use
+`websearch_to_tsquery` and `ts_rank_cd`. English stemming is not multilingual
+search or exact substring matching. The index is maintained by PostgreSQL.
+Semantic search uses the configured embedding model; lexical search does not require
+an embedding. Hybrid retrieval uses up to 100 candidates per retriever, RRF with
+one-based ranks and k=60, and chunk ID tie breaking.
+
+Apply migration and run checks from backend:
+
+```bash
+uv run alembic upgrade head
+uv run ruff check .
+uv run pytest -v
+```
+
+POST `/workspaces/{workspace_id}/search/hybrid` with
+`{"query":"retrieval","limit":5,"mode":"hybrid"}`.
+Set mode to `lexical` for lexical-only retrieval. The existing
+`/workspaces/{workspace_id}/search` remains semantic-only.
+
+Optional reranking: run a compatible Hugging Face Text Embeddings Inference
+cross-encoder service and set `RERANKER_BASE_URL` to its base URL (no /rerank
+suffix). Then pass `"rerank":true` in hybrid mode. The TEI adapter validates
+scores and indices; configured reranking failures return 503 rather than silently
+falling back. This service is not required for ordinary hybrid search.
+
+Compare the same labeled cases using:
+
+```bash
+uv run python -m app.compare_retrieval --workspace-id <UUID> --cases benchmarks/smoke.json --k 2
+```
+
+Add `--rerank` only when the TEI service is configured and running.
+The comparison reports per-case rankings, Recall@K, MRR@K and elapsed time.
+Labels use filename and chunk index; filenames must be unique within the workspace.
+Cold starts and fixed execution order can bias latency. Use a larger held-out
+corpus for quality claims. Local verification and live reranker validation
+remain pending.
