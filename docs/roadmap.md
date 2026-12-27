@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stages 1 and 2 complete. Stage 3 in progress; implementation verified, benchmark pending.
+Status: Stages 1, 2 and 3 complete on their feature branches; Stage 3 merge pending.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -23,17 +23,17 @@ Branch: `feature/document-ingestion`
 - [x] Tests for upload and ingestion (34 tests passed)
 - [x] Live API, worker and PostgreSQL chunk persistence verified with a two-page PDF
 
-## 3. Semantic retrieval — in progress
+## 3. Semantic retrieval — complete
 Branch: `feature/semantic-retrieval`
 
 - [x] Embedding provider contract and configuration (37 tests passed locally)
 - [x] Vector persistence, migration and backfill (verified with local Qwen3 0.6B, 1024 dimensions)
 - [x] Workspace-scoped search endpoint and discovery endpoints (Swagger verified)
 - [x] Vector-only benchmark runner, smoke cases and metric unit tests implemented
-- [ ] Run live benchmark and review results
+- [x] Run live benchmark and review results (Recall@2 1.0, MRR@2 1.0; two cases)
 
 ### Verification required
-- Run the labeled vector-only smoke benchmark against the local database before marking Stage 3 complete. Larger held-out evaluation remains Stage 7.
+- Smoke benchmark passed locally; larger held-out evaluation remains Stage 7.
 
 ## 4. Hybrid search and reranking — planned
 Branch: `feature/hybrid-retrieval`
@@ -90,7 +90,7 @@ Update this file with each completed task, verification results and blockers. Do
 - Stage 3: local Qwen3 embedding provider, 1024-dimensional migration and two-chunk backfill verified; live search ranked the retrieval-related page first.
 - Discovery endpoints and workspace-isolation tests added; Swagger verified, Ruff passed and 40 tests passed (one non-blocking Starlette deprecation warning).
 
-- Vector benchmark runner and two labeled smoke cases added; local verification pending.
+- Vector benchmark: Ruff passed, 41 tests passed (one non-blocking Starlette warning). Live two-case smoke benchmark: Recall@2 1.0, MRR@2 1.0; latencies 1763.98 ms and 146.22 ms, mean 955.10 ms. Limited to two chunks; no steady-state latency or broader quality claim. Stage 3 merge pending.
 
 ## Tooling convention
 
