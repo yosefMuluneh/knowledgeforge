@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stages 1, 2 and 3 complete on their feature branches; Stage 3 merge pending.
+Status: Stages 1–3 complete and merged into main. Stage 4 in progress.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -35,13 +35,16 @@ Branch: `feature/semantic-retrieval`
 ### Verification required
 - Smoke benchmark passed locally; larger held-out evaluation remains Stage 7.
 
-## 4. Hybrid search and reranking — planned
+## 4. Hybrid search and reranking — implemented, verification pending
 Branch: `feature/hybrid-retrieval`
 
-- [ ] PostgreSQL full-text search
-- [ ] Reciprocal rank fusion and deduplication
-- [ ] Cross-encoder reranking
-- [ ] Compare retrieval configurations
+- [x] PostgreSQL full-text search and GIN migration (local verification pending)
+- [x] Reciprocal rank fusion and deduplication
+- [x] Optional TEI cross-encoder provider (live verification pending)
+- [x] Comparison benchmark and initial tests
+- [ ] Run local migration, Ruff, pytest and live API checks
+- [ ] Compare retrieval configurations on live corpus
+- [ ] Verify optional reranker service and review before merge
 
 ## 5. Grounded assistant — planned
 Branch: `feature/grounded-assistant`
@@ -90,7 +93,7 @@ Update this file with each completed task, verification results and blockers. Do
 - Stage 3: local Qwen3 embedding provider, 1024-dimensional migration and two-chunk backfill verified; live search ranked the retrieval-related page first.
 - Discovery endpoints and workspace-isolation tests added; Swagger verified, Ruff passed and 40 tests passed (one non-blocking Starlette deprecation warning).
 
-- Vector benchmark: Ruff passed, 41 tests passed (one non-blocking Starlette warning). Live two-case smoke benchmark: Recall@2 1.0, MRR@2 1.0; latencies 1763.98 ms and 146.22 ms, mean 955.10 ms. Limited to two chunks; no steady-state latency or broader quality claim. Stage 3 merge pending.
+- Vector benchmark: Ruff passed, 41 tests passed (one non-blocking Starlette warning). Live two-case smoke benchmark: Recall@2 1.0, MRR@2 1.0; latencies 1763.98 ms and 146.22 ms, mean 955.10 ms. Limited to two chunks; no steady-state latency or broader quality claim. Stage 3 merged via PR #1.
 
 ## Tooling convention
 

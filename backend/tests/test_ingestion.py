@@ -68,7 +68,7 @@ def test_process_document(session: Session, tmp_path: Path, monkeypatch):
         (0, 1, "First page"),
         (1, 2, "Second page"),
     ]
-    assert all(c.embedding is not None and c.embedding_model == 'test-model' for c in chunks)
+    assert all(c.embedding is not None and c.embedding_model == "test-model" for c in chunks)
     with pytest.raises(DocumentStateError):
         process_document(session, storage, document.id)
 
@@ -81,7 +81,9 @@ def test_failed_processing_can_retry(session: Session, tmp_path: Path, monkeypat
     session.refresh(document)
     assert document.status == "failed"
     assert document.error_message
-    monkeypatch.setattr("app.ingestion.extract_pdf_pages", lambda content: [PdfPage(1, "Recovered")])
+    monkeypatch.setattr(
+        "app.ingestion.extract_pdf_pages", lambda content: [PdfPage(1, "Recovered")]
+    )
     process_document(session, storage, document.id)
     session.refresh(document)
     assert document.status == "completed"

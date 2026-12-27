@@ -1,4 +1,5 @@
 """Vector retrieval benchmark. Labels identify chunks by filename and chunk index."""
+
 import argparse
 import json
 from pathlib import Path
@@ -45,17 +46,28 @@ def main() -> None:
             hits = search_chunks(session, args.workspace_id, query, args.k, provider)
             elapsed_ms = (perf_counter() - start) * 1000
             ranked = [(hit["filename"], hit["chunk_index"]) for hit in hits]
-            results.append({
-                "query": query, "ranked": ranked, **score(ranked, relevant),
-                "latency_ms": round(elapsed_ms, 2),
-            })
+            results.append(
+                {
+                    "query": query,
+                    "ranked": ranked,
+                    **score(ranked, relevant),
+                    "latency_ms": round(elapsed_ms, 2),
+                }
+            )
     count = len(results)
-    print(json.dumps({
-        "model": provider.model_id, "k": args.k, "cases": results,
-        "mean_recall_at_k": sum(r["recall"] for r in results) / count,
-        "mrr_at_k": sum(r["reciprocal_rank"] for r in results) / count,
-        "mean_latency_ms": round(sum(r["latency_ms"] for r in results) / count, 2),
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "model": provider.model_id,
+                "k": args.k,
+                "cases": results,
+                "mean_recall_at_k": sum(r["recall"] for r in results) / count,
+                "mrr_at_k": sum(r["reciprocal_rank"] for r in results) / count,
+                "mean_latency_ms": round(sum(r["latency_ms"] for r in results) / count, 2),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

@@ -27,8 +27,9 @@ def evaluate(session, provider, cases: list[dict], k: int) -> dict:
         # Evaluate document-level retrieval; repeated chunks do not count twice.
         ranked = list(dict.fromkeys(str(hit["document_id"]) for hit in hits))
         recalls.append(len(relevant.intersection(ranked)) / len(relevant))
-        reciprocal_ranks.append(next((1 / i for i, doc in enumerate(ranked, 1)
-                                      if doc in relevant), 0.0))
+        reciprocal_ranks.append(
+            next((1 / i for i, doc in enumerate(ranked, 1) if doc in relevant), 0.0)
+        )
     return {
         "cases": len(cases),
         "k": k,

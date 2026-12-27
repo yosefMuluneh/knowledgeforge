@@ -5,7 +5,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql+psycopg://knowledgeforge:knowledgeforge@localhost:5435/knowledgeforge"
+    database_url: str = (
+        "postgresql+psycopg://knowledgeforge:knowledgeforge@localhost:5435/knowledgeforge"
+    )
 
     storage_root: Path = Path("storage")
     max_pdf_bytes: int = 10 * 1024 * 1024
@@ -13,6 +15,8 @@ class Settings(BaseSettings):
     embedding_base_url: str = "http://localhost:11434/v1"
     embedding_model: str = "qwen3-embedding:0.6b"
     embedding_api_key: SecretStr = SecretStr("")
+
+    reranker_base_url: str = ""
 
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 

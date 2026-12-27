@@ -16,13 +16,22 @@ def search_chunks(
     validate_vectors(vectors, 1)
     distance = DocumentChunk.embedding.cosine_distance(vectors[0]).label("distance")
     rows = session.execute(
-        select(DocumentChunk.id, DocumentChunk.document_id, Document.filename,
-               DocumentChunk.page_number, DocumentChunk.chunk_index,
-               DocumentChunk.content, distance)
+        select(
+            DocumentChunk.id,
+            DocumentChunk.document_id,
+            Document.filename,
+            DocumentChunk.page_number,
+            DocumentChunk.chunk_index,
+            DocumentChunk.content,
+            distance,
+        )
         .join(Document, Document.id == DocumentChunk.document_id)
-        .where(Document.workspace_id == workspace_id, Document.status == "completed",
-               DocumentChunk.embedding.is_not(None),
-               DocumentChunk.embedding_model == provider.model_id)
+        .where(
+            Document.workspace_id == workspace_id,
+            Document.status == "completed",
+            DocumentChunk.embedding.is_not(None),
+            DocumentChunk.embedding_model == provider.model_id,
+        )
         .order_by(distance, DocumentChunk.id)
         .limit(limit)
     ).mappings()
