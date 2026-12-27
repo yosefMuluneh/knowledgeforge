@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.embeddings import EmbeddingProvider
 from app.models import Document, DocumentChunk
 from app.retrieval import search_chunks
+from app.reranking import Reranker, rerank
 
 
 def lexical_search(session: Session, workspace_id: UUID, query: str, limit: int) -> list[dict]:
@@ -47,8 +48,9 @@ def reciprocal_rank_fusion(lists: list[list[dict]], limit: int, k: int = 60) -> 
 
 
 def hybrid_search(session: Session, workspace_id: UUID, query: str, limit: int,
-                  provider: EmbeddingProvider) -> list[dict]:
+                  provider: EmbeddingProvider, reranker: Reranker | None = None) -> list[dict]:
     candidates = min(100, max(20, limit * 2))
     semantic = search_chunks(session, workspace_id, query, candidates, provider)
     lexical = lexical_search(session, workspace_id, query, candidates)
-    return reciprocal_rank_fusion([semantic, lexical], limit)
+    fused = reciprocal_rank_fusion([semantic, lexical], candidates if reranker else limit)
+    return rerank(query, fused, reranker, limit) if reranker else fused
