@@ -4,16 +4,25 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from app.answers import generate_answer
 from app.config import settings
 from app.database import get_session
 from app.documents import WorkspaceNotFoundError, store_document
 from app.embeddings import EmbeddingProvider, get_embedding_provider
+from app.grounding import build_sources
 from app.hybrid import hybrid_search, lexical_search
-from app.models import Document, DocumentChunk, Workspace
+from app.llm import LLMProvider, get_llm_provider
+from app.models import (
+    Conversation,
+    ConversationMessage,
+    Document,
+    DocumentChunk,
+    Workspace,
+)
 from app.reranking import TEIReranker
 from app.retrieval import search_chunks
 from app.storage import DocumentStorage, LocalDocumentStorage
@@ -234,3 +243,227 @@ def search_hybrid(
         return [HybridHit(**row) for row in rows]
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Retrieval unavailable") from exc
+
+
+class CitationResponse(BaseModel):
+    source_id: str
+    chunk_id: UUID
+    document_id: UUID
+    filename: str
+    page_number: int
+
+
+class AskResponse(BaseModel):
+    answer: str
+    abstained: bool
+    citations: list[CitationResponse]
+
+
+@router.post("/workspaces/{workspace_id}/ask", response_model=AskResponse)
+def ask_workspace(
+    workspace_id: UUID,
+    payload: HybridSearchRequest,
+    session: SessionDep,
+    provider: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],
+    llm: Annotated[LLMProvider, Depends(get_llm_provider)],
+) -> AskResponse:
+    if session.get(Workspace, workspace_id) is None:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    query = payload.query.strip()
+    if not query:
+        raise HTTPException(status_code=422, detail="Query cannot be blank")
+
+    if payload.rerank and (payload.mode != "hybrid" or not settings.reranker_base_url):
+        raise HTTPException(
+            status_code=422, detail="Reranking requires hybrid mode and configuration"
+        )
+
+    try:
+        if payload.mode == "lexical":
+            hits = lexical_search(session, workspace_id, query, payload.limit)
+        else:
+            reranker = TEIReranker(settings.reranker_base_url) if payload.rerank else None
+            hits = hybrid_search(session, workspace_id, query, payload.limit, provider, reranker)
+        sources = build_sources(hits)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Retrieval unavailable") from exc
+
+    try:
+        result = generate_answer(query, sources, llm)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Answer generation unavailable") from exc
+
+    return AskResponse(
+        answer=result.answer,
+        abstained=result.abstained,
+        citations=[
+            CitationResponse(
+                source_id=source.source_id,
+                chunk_id=source.chunk_id,
+                document_id=source.document_id,
+                filename=source.filename,
+                page_number=source.page_number,
+            )
+            for source in result.citations
+        ],
+    )
+
+
+class ConversationResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    created_at: datetime
+
+
+class MessageResponse(BaseModel):
+    id: UUID
+    conversation_id: UUID
+    sequence_number: int
+    role: str
+    content: str
+    abstained: bool | None
+    citations: list[CitationResponse] | None
+    created_at: datetime
+
+
+class ConversationAskResponse(AskResponse):
+    conversation_id: UUID
+    user_message_id: UUID
+    assistant_message_id: UUID
+
+
+def require_conversation(
+    session: Session,
+    workspace_id: UUID,
+    conversation_id: UUID,
+    *,
+    lock: bool = False,
+) -> Conversation:
+    statement = select(Conversation).where(
+        Conversation.id == conversation_id,
+        Conversation.workspace_id == workspace_id,
+    )
+    if lock:
+        statement = statement.with_for_update()
+
+    conversation = session.scalar(statement)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return conversation
+
+
+@router.post(
+    "/workspaces/{workspace_id}/conversations",
+    status_code=201,
+    response_model=ConversationResponse,
+)
+def create_conversation(
+    workspace_id: UUID,
+    session: SessionDep,
+) -> Conversation:
+    if session.get(Workspace, workspace_id) is None:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    conversation = Conversation(workspace_id=workspace_id)
+    session.add(conversation)
+    session.commit()
+    return conversation
+
+
+@router.get(
+    "/workspaces/{workspace_id}/conversations",
+    response_model=list[ConversationResponse],
+)
+def list_conversations(
+    workspace_id: UUID,
+    session: SessionDep,
+) -> list[Conversation]:
+    if session.get(Workspace, workspace_id) is None:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    return list(
+        session.scalars(
+            select(Conversation)
+            .where(Conversation.workspace_id == workspace_id)
+            .order_by(Conversation.created_at, Conversation.id)
+        )
+    )
+
+
+@router.get(
+    "/workspaces/{workspace_id}/conversations/{conversation_id}/messages",
+    response_model=list[MessageResponse],
+)
+def list_messages(
+    workspace_id: UUID,
+    conversation_id: UUID,
+    session: SessionDep,
+) -> list[ConversationMessage]:
+    require_conversation(session, workspace_id, conversation_id)
+
+    return list(
+        session.scalars(
+            select(ConversationMessage)
+            .where(ConversationMessage.conversation_id == conversation_id)
+            .order_by(ConversationMessage.sequence_number)
+        )
+    )
+
+
+@router.post(
+    "/workspaces/{workspace_id}/conversations/{conversation_id}/ask",
+    response_model=ConversationAskResponse,
+)
+def ask_conversation(
+    workspace_id: UUID,
+    conversation_id: UUID,
+    payload: HybridSearchRequest,
+    session: SessionDep,
+    provider: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],
+    llm: Annotated[LLMProvider, Depends(get_llm_provider)],
+) -> ConversationAskResponse:
+    require_conversation(session, workspace_id, conversation_id)
+
+    result = ask_workspace(workspace_id, payload, session, provider, llm)
+
+    # Lock only after generation, so concurrent LLM requests do not
+    # hold the conversation row lock while waiting for the model.
+    require_conversation(session, workspace_id, conversation_id, lock=True)
+
+    last_sequence = (
+        session.scalar(
+            select(func.max(ConversationMessage.sequence_number)).where(
+                ConversationMessage.conversation_id == conversation_id
+            )
+        )
+        or 0
+    )
+
+    user_message = ConversationMessage(
+        conversation_id=conversation_id,
+        sequence_number=last_sequence + 1,
+        role="user",
+        content=payload.query.strip(),
+    )
+    assistant_message = ConversationMessage(
+        conversation_id=conversation_id,
+        sequence_number=last_sequence + 2,
+        role="assistant",
+        content=result.answer,
+        abstained=result.abstained,
+        citations=[citation.model_dump(mode="json") for citation in result.citations],
+    )
+
+    session.add_all([user_message, assistant_message])
+    session.flush()
+
+    response = ConversationAskResponse(
+        **result.model_dump(),
+        conversation_id=conversation_id,
+        user_message_id=user_message.id,
+        assistant_message_id=assistant_message.id,
+    )
+
+    session.commit()
+    return response

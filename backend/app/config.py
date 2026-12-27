@@ -14,7 +14,12 @@ class Settings(BaseSettings):
 
     embedding_base_url: str = "http://localhost:11434/v1"
     embedding_model: str = "qwen3-embedding:0.6b"
-    embedding_api_key: SecretStr = SecretStr("")
+    embedding_api_key: SecretStr = SecretStr("ollama")
+
+    llm_base_url: str = "http://localhost:11434/v1"
+    llm_model: str = ""
+    llm_api_key: SecretStr = SecretStr("ollama")
+    llm_timeout: float = 60.0
 
     reranker_base_url: str = ""
 
