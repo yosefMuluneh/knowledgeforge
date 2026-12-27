@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stages 1 and 2 complete. Stage 3 in progress.
+Status: Stages 1 and 2 complete. Stage 3 in progress; implementation verified, benchmark pending.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -27,14 +27,11 @@ Branch: `feature/document-ingestion`
 Branch: `feature/semantic-retrieval`
 
 - [x] Embedding provider contract and configuration (37 tests passed locally)
-- [ ] Vector persistence, migration and backfill (implemented; verification pending)
-- [ ] Workspace-scoped search endpoint (implemented; verification pending)
+- [x] Vector persistence, migration and backfill (verified with local Qwen3 0.6B, 1024 dimensions)
+- [x] Workspace-scoped search endpoint and discovery endpoints (Swagger verified)
 - [ ] Vector-only baseline and initial benchmark
 
 ### Verification required
-- Resolve and commit uv.lock after adding pgvector.
-- Apply migration 003, run Ruff and pytest against PostgreSQL with pgvector.
-- Configure an embedding provider and verify upload, worker, search and legacy backfill with real embeddings.
 - Establish a labeled vector-only benchmark before marking Stage 3 complete.
 
 ## 4. Hybrid search and reranking — planned
@@ -88,6 +85,9 @@ Update this file with each completed task, verification results and blockers. Do
 - Ingestion service and retry transitions verified; 33 tests passed.
 - Standalone polling worker and status endpoint verified; Ruff passed and 34 tests passed (one Starlette test-client deprecation warning).
 - Live two-page PDF ingestion verified: pending to completed, original storage key persisted, two chunks on pages 1 and 2 with expected text, no error message.
+
+- Stage 3: local Qwen3 embedding provider, 1024-dimensional migration and two-chunk backfill verified; live search ranked the retrieval-related page first.
+- Discovery endpoints and workspace-isolation tests added; Swagger verified, Ruff passed and 40 tests passed (one non-blocking Starlette deprecation warning).
 
 ## Tooling convention
 
