@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     embedding_model: str = "qwen3-embedding:0.6b"
     embedding_api_key: SecretStr = SecretStr("")
 
+    reranker_base_url: str = ""
+
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
 
