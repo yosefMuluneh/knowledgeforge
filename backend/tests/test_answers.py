@@ -1,0 +1,62 @@
+from unittest.mock import Mock
+from uuid import uuid4
+
+import pytest
+
+from app.answers import ABSTENTION, generate_answer
+from app.grounding import Source
+
+
+@pytest.fixture
+def sources():
+    return [
+        Source(
+            source_id="S1",
+            chunk_id=uuid4(),
+            document_id=uuid4(),
+            filename="report.pdf",
+            page_number=2,
+            content="Revenue increased by 15%.",
+        )
+    ]
+
+
+def test_grounded_answer(sources):
+    provider = Mock()
+    provider.generate.return_value = "Revenue increased by 15% [S1]."
+
+    result = generate_answer("How did revenue change?", sources, provider)
+
+    assert not result.abstained
+    assert result.citations == sources
+    assert "[S1]" in provider.generate.call_args.kwargs["user"]
+
+
+def test_no_sources_skips_llm():
+    provider = Mock()
+
+    result = generate_answer("What happened?", [], provider)
+
+    assert result.abstained
+    assert result.answer == ABSTENTION
+    assert result.citations == []
+    provider.generate.assert_not_called()
+
+
+def test_insufficient_evidence(sources):
+    provider = Mock()
+    provider.generate.return_value = "INSUFFICIENT_EVIDENCE"
+
+    result = generate_answer("Who founded the company?", sources, provider)
+
+    assert result.abstained
+    assert result.citations == []
+
+
+@pytest.mark.parametrize("answer", ["Revenue grew.", "Revenue grew [S2]."])
+def test_invalid_citations(sources, answer):
+    provider = Mock()
+    provider.generate.return_value = answer
+
+    with pytest.raises(ValueError, match="citations"):
+        generate_answer("What changed?", sources, provider)

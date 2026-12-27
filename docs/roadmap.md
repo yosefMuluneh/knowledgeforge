@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stages 1–3 complete and merged into main. Stage 4 in progress.
+Status: Stages 1–4 merged into main. Stage 5 verified on its feature branch.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -35,24 +35,36 @@ Branch: `feature/semantic-retrieval`
 ### Verification required
 - Smoke benchmark passed locally; larger held-out evaluation remains Stage 7.
 
-## 4. Hybrid search and reranking — implemented, verification pending
+## 4. Hybrid search and reranking — complete
 Branch: `feature/hybrid-retrieval`
 
-- [x] PostgreSQL full-text search and GIN migration (local verification pending)
+- [x] PostgreSQL full-text search and GIN migration
 - [x] Reciprocal rank fusion and deduplication
-- [x] Optional TEI cross-encoder provider (live verification pending)
-- [x] Comparison benchmark and initial tests
-- [ ] Run local migration, Ruff, pytest and live API checks
-- [ ] Compare retrieval configurations on live corpus
-- [ ] Verify optional reranker service and review before merge
+- [x] Optional TEI cross-encoder provider
+- [x] Comparison benchmark and automated tests
+- [x] Live PostgreSQL retrieval and TEI reranking verification
+- [x] Ruff and formatting checks passed; 50 tests passed
+- [x] Two-query smoke benchmark documented with limitations
+- [x] Merged into main
 
-## 5. Grounded assistant — planned
-Branch: `feature/grounded-assistant`
+## 5. Grounded assistant — complete
+Branch: `feature/grounded-answer-generation`
 
-- [ ] LLM provider interface and context selection
-- [ ] Answers with resolvable page citations
-- [ ] Insufficient-evidence abstention
-- [ ] Conversation persistence and tests
+- [x] LLM provider interface and configuration
+- [x] Context selection and source identifiers
+- [x] Grounded answers with resolvable page citations
+- [x] Insufficient-evidence abstention
+- [x] Workspace-scoped answer endpoint
+- [x] Conversation persistence and tests
+- [x] Ordered message history and concurrent sequence allocation
+- [x] Live verification with local Ollama and PostgreSQL
+
+### Scope and limitations
+
+- Conversation history is persisted but is not yet included in LLM prompts.
+- Follow-up questions are currently answered independently.
+- Citation validation checks source identifiers, not factual entailment.
+- Broader answer quality and faithfulness evaluation remains Stage 7.
 
 ## 6. Product interface — planned
 Branch: `feature/knowledge-workspace`
@@ -94,6 +106,21 @@ Update this file with each completed task, verification results and blockers. Do
 - Discovery endpoints and workspace-isolation tests added; Swagger verified, Ruff passed and 40 tests passed (one non-blocking Starlette deprecation warning).
 
 - Vector benchmark: Ruff passed, 41 tests passed (one non-blocking Starlette warning). Live two-case smoke benchmark: Recall@2 1.0, MRR@2 1.0; latencies 1763.98 ms and 146.22 ms, mean 955.10 ms. Limited to two chunks; no steady-state latency or broader quality claim. Stage 3 merged via PR #1.
+
+### Stage 5 verification
+
+- Ruff lint and formatting checks passed; 82 tests passed.
+- One non-blocking Starlette test-client deprecation warning.
+- PostgreSQL migrations applied through `007_message_ordering`.
+- Real database integration verified conversation creation, message ordering,
+  JSONB citations and cross-workspace rejection.
+- Six concurrent requests completed successfully with 16 unique,
+  consecutive message sequence numbers across eight question/answer pairs.
+- Temporary integration workspaces were deleted after verification.
+- Live Qwen3 1.7B generation with hybrid retrieval returned a grounded
+  answer citing the relevant page and an additional contextual page.
+- An unsupported annual revenue question correctly abstained.
+- Live conversation history and temporary conversation cleanup verified.
 
 ## Tooling convention
 

@@ -46,4 +46,26 @@ pnpm dev
 
 Web: http://localhost:3000. The database uses host port 5435 by default. Adjust both POSTGRES_PORT and DATABASE_URL in .env if needed.
 
-Foundation is pending local verification. Commit generated dependency lockfiles after installation.
+## Implemented capabilities
+
+- Workspace-scoped PDF ingestion and page-aware chunking.
+- Background document processing and status tracking.
+- Vector search using PostgreSQL and pgvector.
+- Hybrid retrieval using full-text search and reciprocal rank fusion.
+- Optional cross-encoder reranking.
+- Grounded answer generation with page-level citations.
+- Insufficient-evidence abstention.
+- Persistent conversations with ordered message history.
+
+## Grounded assistant
+
+KnowledgeForge supports both stateless question answering and persistent
+conversations using a locally hosted language model.
+
+See [Grounded assistant](docs/grounded-assistant.md) for model configuration,
+API endpoints, verification results and current limitations.
+
+## Project status
+
+Stages 1–4 are merged into main. Stage 5 has been implemented and verified
+on its feature branch. See the [roadmap](docs/roadmap.md) for progress.

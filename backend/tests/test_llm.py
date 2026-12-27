@@ -1,0 +1,67 @@
+import io
+import json
+from unittest.mock import patch
+
+import pytest
+
+from app.llm import OpenAICompatibleLLM
+
+
+@pytest.fixture
+def provider():
+    return OpenAICompatibleLLM(
+        base_url="https://example.test/v1/",
+        api_key="test-key",
+        model="test-model",
+    )
+
+
+def test_generate(provider):
+    payload = {"choices": [{"message": {"content": " Grounded answer. "}}]}
+
+    with patch(
+        "app.llm.urlopen",
+        return_value=io.BytesIO(json.dumps(payload).encode()),
+    ) as mock_open:
+        assert provider.generate(system="System prompt", user="Question") == "Grounded answer."
+
+    request = mock_open.call_args.args[0]
+    body = json.loads(request.data)
+
+    assert request.full_url == "https://example.test/v1/chat/completions"
+    assert body["model"] == "test-model"
+    assert body["messages"] == [
+        {"role": "system", "content": "System prompt"},
+        {"role": "user", "content": "Question"},
+    ]
+    assert body["stream"] is False
+    assert provider.model_id == "https://example.test/v1:test-model"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"choices": []},
+        {"choices": [{"message": {"content": None}}]},
+        {"choices": [{"message": {"content": "  "}}]},
+    ],
+)
+def test_invalid_response(provider, payload):
+    with (
+        patch("app.llm.urlopen", return_value=io.BytesIO(json.dumps(payload).encode())),
+        pytest.raises(ValueError, match="LLM"),
+    ):
+        provider.generate(system="System", user="Question")
+
+
+def test_missing_model(provider):
+    provider.model = ""
+    with pytest.raises(ValueError, match="model"):
+        provider.generate(system="System", user="Question")
+
+
+def test_missing_key(provider):
+    provider.api_key = ""
+    with pytest.raises(ValueError, match="key"):
+        provider.generate(system="System", user="Question")
