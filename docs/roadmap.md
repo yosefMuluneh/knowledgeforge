@@ -29,10 +29,11 @@ Branch: `feature/semantic-retrieval`
 - [x] Embedding provider contract and configuration (37 tests passed locally)
 - [x] Vector persistence, migration and backfill (verified with local Qwen3 0.6B, 1024 dimensions)
 - [x] Workspace-scoped search endpoint and discovery endpoints (Swagger verified)
-- [ ] Vector-only baseline and initial benchmark
+- [x] Vector-only benchmark runner, smoke cases and metric unit tests implemented
+- [ ] Run live benchmark and review results
 
 ### Verification required
-- Establish a labeled vector-only benchmark before marking Stage 3 complete.
+- Run the labeled vector-only smoke benchmark against the local database before marking Stage 3 complete. Larger held-out evaluation remains Stage 7.
 
 ## 4. Hybrid search and reranking — planned
 Branch: `feature/hybrid-retrieval`
@@ -88,6 +89,8 @@ Update this file with each completed task, verification results and blockers. Do
 
 - Stage 3: local Qwen3 embedding provider, 1024-dimensional migration and two-chunk backfill verified; live search ranked the retrieval-related page first.
 - Discovery endpoints and workspace-isolation tests added; Swagger verified, Ruff passed and 40 tests passed (one non-blocking Starlette deprecation warning).
+
+- Vector benchmark runner and two labeled smoke cases added; local verification pending.
 
 ## Tooling convention
 
