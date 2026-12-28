@@ -89,19 +89,23 @@ export default function WorkspaceClient() {
   const readyCount = documents.filter((item) => item.status === "completed").length;
   const activeCount = documents.filter((item) => item.status === "pending" || item.status === "processing").length;
 
-  const loadWorkspaces = useCallback(async () => {
-    try {
-      const items = await api<Workspace[]>("/workspaces");
-      setWorkspaces(items);
-      setWorkspaceId((current) => current && items.some((item) => item.id === current) ? current : items[0]?.id ?? "");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load workspaces");
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const items = await api<Workspace[]>("/workspaces");
+        if (cancelled) return;
+        setWorkspaces(items);
+        setWorkspaceId((current) => current && items.some((item) => item.id === current) ? current : items[0]?.id ?? "");
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load workspaces");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
+    void load();
+    return () => { cancelled = true; };
   }, []);
-
-  useEffect(() => { void loadWorkspaces(); }, [loadWorkspaces]);
 
   const loadWorkspaceData = useCallback(async (id: string) => {
     if (!id) return;
@@ -119,16 +123,29 @@ export default function WorkspaceClient() {
   }, []);
 
   useEffect(() => {
-    if (!workspaceId) {
-      setDocuments([]);
-      setConversations([]);
-      setConversationId("");
-      return;
+    if (!workspaceId) return;
+    let cancelled = false;
+    async function refresh() {
+      try {
+        const [docs, chats] = await Promise.all([
+          api<DocumentItem[]>(`/workspaces/${workspaceId}/documents`),
+          api<Conversation[]>(`/workspaces/${workspaceId}/conversations`),
+        ]);
+        if (cancelled) return;
+        setDocuments(docs);
+        setConversations(chats);
+        setConversationId((current) => current && chats.some((item) => item.id === current) ? current : chats[0]?.id ?? "");
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load workspace");
+      }
     }
-    void loadWorkspaceData(workspaceId);
-    const timer = window.setInterval(() => { void loadWorkspaceData(workspaceId); }, 5000);
-    return () => window.clearInterval(timer);
-  }, [workspaceId, loadWorkspaceData]);
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(); }, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [workspaceId]);
 
   const loadMessages = useCallback(async (id: string, chatId: string) => {
     if (!id || !chatId) { setMessages([]); return; }
@@ -140,9 +157,19 @@ export default function WorkspaceClient() {
   }, []);
 
   useEffect(() => {
-    if (workspaceId && conversationId) void loadMessages(workspaceId, conversationId);
-    else setMessages([]);
-  }, [workspaceId, conversationId, loadMessages]);
+    if (!workspaceId || !conversationId) return;
+    let cancelled = false;
+    async function load() {
+      try {
+        const items = await api<Message[]>(`/workspaces/${workspaceId}/conversations/${conversationId}/messages`);
+        if (!cancelled) setMessages(items);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load conversation");
+      }
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, [workspaceId, conversationId]);
 
   async function createWorkspace(event: FormEvent) {
     event.preventDefault();
