@@ -62,6 +62,102 @@ function statusLabel(status: DocumentItem["status"]) {
   return status === "completed" ? "Ready" : status === "processing" ? "Processing" : status === "pending" ? "Queued" : "Failed";
 }
 
+
+function normalizeMarkdown(value: string) {
+  return value
+    .replace(/\\\\([*_\\x60#\\-[\\]])/g, "$1")
+    .replace(/&#x20;|&#32;|&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&");
+}
+
+function MarkdownInline({ text, citations, onCitationClick }: {
+  text: string;
+  citations: Citation[];
+  onCitationClick: (citation: Citation) => void;
+}) {
+  const normalized = normalizeMarkdown(text);
+  const tokens = normalized.split(/(\\*\\*[^*]+\\*\\*|__[^_]+__|(?<!\\*)\\*[^*\\n]+\\*|(?<!_)_[^_\\n]+_|\\x60[^\\x60]+\\x60|\\[S\\d+\\])/g);
+  return <>{tokens.map((token, index) => {
+    const citationMatch = token.match(/^\\[(S\\d+)\\]$/);
+    if (citationMatch) {
+      const citation = citations.find((item) => item.source_id === citationMatch[1]);
+      return citation
+        ? <button className="inline-citation" key={index} onClick={() => onCitationClick(citation)} title={`Open ${citation.filename}, page ${citation.page_number}`}>{citationMatch[1]}</button>
+        : <span className="inline-citation-text" key={index}>{citationMatch[1]}</span>;
+    }
+    if ((token.startsWith("**") && token.endsWith("**")) || (token.startsWith("__") && token.endsWith("__"))) {
+      return <strong key={index}><MarkdownInline text={token.slice(2, -2)} citations={citations} onCitationClick={onCitationClick} /></strong>;
+    }
+    if ((token.startsWith("*") && token.endsWith("*")) || (token.startsWith("_") && token.endsWith("_"))) {
+      return <em key={index}>{token.slice(1, -1)}</em>;
+    }
+    if (token.startsWith("`") && token.endsWith("`")) return <code key={index}>{token.slice(1, -1)}</code>;
+    return token;
+  })}</>;
+}
+
+function MarkdownContent({ content, citations, onCitationClick }: {
+  content: string;
+  citations: Citation[];
+  onCitationClick: (citation: Citation) => void;
+}) {
+  const lines = normalizeMarkdown(content).replace(/\\r\\n?/g, "\\n").split("\\n");
+  const blocks: React.ReactNode[] = [];
+  let paragraph: string[] = [];
+  let listItems: Array<{ text: string; indent: number; ordered: boolean }> = [];
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    blocks.push(<p key={`p-${blocks.length}`}>{paragraph.map((line) => line.trim()).join(" ")}</p>);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (!listItems.length) return;
+    const ordered = listItems[0].ordered;
+    blocks.push(
+      <ul className="answer-list" key={`l-${blocks.length}`}>
+        {listItems.map((item, index) => (
+          <li className={item.indent > 0 ? "answer-list-nested" : undefined} key={index}>
+            <MarkdownInline text={item.text} citations={citations} onCitationClick={onCitationClick} />
+          </li>
+        ))}
+      </ul>,
+    );
+    if (ordered) {
+      const block = blocks[blocks.length - 1] as React.ReactElement<{ className?: string }>;
+      blocks[blocks.length - 1] = <ol className={block.props.className} key={block.key}>{(block.props.children as React.ReactNode)}</ol>;
+    }
+    listItems = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    if (!line.trim()) { flushParagraph(); flushList(); continue; }
+    const heading = line.match(/^\\s{0,3}(#{1,3})\\s+(.+)$/);
+    if (heading) {
+      flushParagraph(); flushList();
+      const level = heading[1].length;
+      const text = <MarkdownInline text={heading[2]} citations={citations} onCitationClick={onCitationClick} />;
+      blocks.push(level === 1 ? <h3 key={blocks.length}>{text}</h3> : level === 2 ? <h4 key={blocks.length}>{text}</h4> : <h5 key={blocks.length}>{text}</h5>);
+      continue;
+    }
+    const list = line.match(/^(\\s*)(?:[-*+]\\s+|\\d+[.)]\\s+)(.+)$/);
+    if (list) {
+      flushParagraph();
+      listItems.push({ text: list[2], indent: list[1].length, ordered: /^\\s*\\d/.test(line) });
+      continue;
+    }
+    if (/^\\s*([-*_])\\1{2,}\\s*$/.test(line)) {
+      flushParagraph(); flushList(); blocks.push(<hr key={blocks.length} />); continue;
+    }
+    flushList();
+    paragraph.push(line);
+  }
+  flushParagraph(); flushList();
+
+  return <div className="markdown-content">{blocks.map((block, index) => <React.Fragment key={index}>{block}</React.Fragment>)}</div>;
+}
+
 export default function WorkspaceClient() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -425,7 +521,7 @@ export default function WorkspaceClient() {
                       <div className="message-avatar">{message.role === "user" ? "Y" : "K"}</div>
                       <div className="message-body">
                         <div className="message-meta"><strong>{message.role === "user" ? "You" : "KnowledgeForge"}</strong><span>{shortDate(message.created_at)}</span>{message.abstained && <span className="abstain-label">INSUFFICIENT EVIDENCE</span>}</div>
-                        <p>{message.content}</p>
+                        {message.role === "assistant" ? <MarkdownContent content={message.content} citations={message.citations ?? []} onCitationClick={(citation) => void openSource(citation)} /> : <p className="user-message-text">{message.content}</p>}
                         {message.citations && message.citations.length > 0 && (
                           <div className="citation-list">
                             <span className="citation-label">SOURCES</span>
