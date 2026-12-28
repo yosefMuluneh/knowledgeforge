@@ -927,3 +927,106 @@ h1, h2, p { margin-top: 0; }
   from { transform: translateX(-14px); opacity: .75; }
   to { transform: translateX(0); opacity: 1; }
 }
+
+
+/* Conversation management: readable titles with inline rename and delete actions. */
+.conversation-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.conversation-row.selected { border-color: rgba(130,226,195,.12); background: rgba(255,255,255,.035); }
+.conversation-row .conversation-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 4px;
+  border: 0;
+  background: transparent;
+}
+.conversation-row.selected .conversation-item { color: #c9e7dd; background: transparent; }
+.conversation-row .conversation-item span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conversation-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 1px; padding-right: 3px; }
+.conversation-actions button,
+.conversation-rename-form button {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #8297a8;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1;
+}
+.conversation-actions button:hover,
+.conversation-rename-form button:hover {
+  border-color: rgba(130,226,195,.2);
+  color: var(--mint);
+  background: rgba(130,226,195,.08);
+}
+.conversation-actions .conversation-delete:hover {
+  border-color: rgba(231,133,133,.25);
+  color: #efa69b;
+  background: rgba(145,61,61,.14);
+}
+.conversation-rename-form {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 3px;
+}
+.conversation-rename-form input {
+  width: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 29px;
+  padding: 0 7px;
+  border: 1px solid rgba(130,226,195,.28);
+  border-radius: 6px;
+  outline: none;
+  color: #eaf1f7;
+  background: #142333;
+  font: 500 10px Manrope, sans-serif;
+}
+.conversation-rename-form input:focus { border-color: rgba(130,226,195,.6); }
+@media (hover: hover) and (min-width: 651px) {
+  .conversation-actions { opacity: 0; transition: opacity .15s ease; }
+  .conversation-row:hover .conversation-actions,
+  .conversation-row:focus-within .conversation-actions { opacity: 1; }
+}
+@media (max-width: 650px) {
+  .conversation-actions { padding-right: 5px; }
+  .conversation-actions button { width: 30px; height: 30px; font-size: 15px; }
+  .conversation-row .conversation-item { min-height: 40px; }
+}
+
+/* The mobile new-chat control is a centered, consistent icon button. */
+@media (max-width: 650px) {
+  .topbar-actions .mobile-new-chat {
+    display: grid !important;
+    place-items: center;
+    width: 39px;
+    min-width: 39px;
+    height: 39px;
+    min-height: 39px;
+    padding: 0;
+    border: 1px solid rgba(130,226,195,.24);
+    border-radius: 11px;
+    font: 500 25px/1 "DM Sans", sans-serif;
+    text-align: center;
+    line-height: 1;
+    transform: none;
+  }
+  .topbar-actions .mobile-new-chat:hover { transform: none; }
+  .topbar-actions { align-items: center; }
+}
