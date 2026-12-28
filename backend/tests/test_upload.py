@@ -77,8 +77,6 @@ def test_invalid_upload(
     )
     assert response.status_code == status
 
-
-
 def test_delete_document_removes_record_and_original_file(
     upload_client: TestClient, tmp_path: Path
 ) -> None:
@@ -111,8 +109,6 @@ def test_delete_document_rejects_wrong_workspace(upload_client: TestClient) -> N
         headers={"content-type": "application/pdf"},
     ).json()
 
-    response = upload_client.delete(
-        f"/workspaces/{second['id']}/documents/{uploaded['id']}"
-    )
+    response = upload_client.delete(f"/workspaces/{second['id']}/documents/{uploaded['id']}")
 
     assert response.status_code == 404
