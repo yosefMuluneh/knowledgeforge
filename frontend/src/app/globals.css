@@ -836,3 +836,42 @@ h1, h2, p { margin-top: 0; }
   .source-filter { flex-basis: 46%; max-width: 46%; }
   .source-menu > summary { font-size: 8px; }
 }
+
+/* Desktop presentation for the custom source picker and labeled header actions. */
+@media (min-width: 651px) {
+  .header-icon-button {
+    width: auto;
+    min-width: 0;
+    height: 38px;
+    min-height: 38px;
+    padding: 0 13px;
+    font-size: 11px;
+  }
+  .header-action-label { margin-left: 2px; }
+  .source-menu { position: relative; width: 100%; }
+  .source-menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 32px;
+    padding: 0 9px;
+    overflow: hidden;
+    border: 1px solid rgba(130, 226, 195, .2);
+    border-radius: 7px;
+    color: #dce9ed;
+    background: #142333;
+    font: 500 9px Manrope, sans-serif;
+    cursor: pointer;
+    list-style: none;
+  }
+  .source-menu > summary::-webkit-details-marker { display: none; }
+  .source-menu > summary > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .source-menu .workspace-menu-options { min-width: 210px; }
+}
