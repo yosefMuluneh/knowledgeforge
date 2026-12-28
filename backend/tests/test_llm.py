@@ -124,4 +124,3 @@ def test_fallback_does_not_hide_unexpected_programming_errors():
 
     assert local.calls == 1
     assert remote.calls == 0
-
