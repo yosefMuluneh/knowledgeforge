@@ -63,7 +63,7 @@ def test_ask_returns_citations(ask_client):
         ],
     }
     search.assert_called_once_with(
-        session, workspace_id, "How did revenue change?", 5, embedding, None
+        session, workspace_id, "How did revenue change?", 5, embedding, None, None
     )
 
 
@@ -112,3 +112,35 @@ def test_ask_invalid_rerank_mode(ask_client):
         json={"query": "Hello", "mode": "lexical", "rerank": True},
     )
     assert response.status_code == 422
+
+
+
+def test_ask_restricts_retrieval_to_selected_document(ask_client):
+    from types import SimpleNamespace
+
+    client, session, llm, embedding = ask_client
+    workspace_id, document_id, chunk_id = uuid4(), uuid4(), uuid4()
+    session.get.side_effect = [
+        Mock(),
+        SimpleNamespace(workspace_id=workspace_id, status="completed"),
+    ]
+    llm.generate.return_value = "The project started in 2021 [S1]."
+    hits = [{
+        "id": chunk_id,
+        "document_id": document_id,
+        "filename": "selected.pdf",
+        "page_number": 1,
+        "content": "The project started in 2021.",
+    }]
+
+    with patch("app.routes.hybrid_search", return_value=hits) as search:
+        response = client.post(
+            f"/workspaces/{workspace_id}/ask",
+            json={"query": "When did the project start?", "document_id": str(document_id)},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["citations"][0]["document_id"] == str(document_id)
+    search.assert_called_once_with(
+        session, workspace_id, "When did the project start?", 5, embedding, None, document_id
+    )
