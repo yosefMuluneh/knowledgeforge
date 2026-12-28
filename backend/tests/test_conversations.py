@@ -280,3 +280,89 @@ def test_message_history_returns_ordered_citations(conversation_client):
 
     statement = session.scalars.call_args.args[0]
     assert "ORDER BY conversation_messages.sequence_number" in str(statement)
+
+
+def test_rename_conversation(conversation_client):
+    from datetime import UTC, datetime
+
+    client, session, _, _ = conversation_client
+    workspace_id, conversation_id = uuid4(), uuid4()
+    conversation = Mock(
+        id=conversation_id,
+        workspace_id=workspace_id,
+        title="Old title",
+        created_at=datetime.now(UTC),
+    )
+    session.scalar.return_value = conversation
+
+    response = client.patch(
+        f"/workspaces/{workspace_id}/conversations/{conversation_id}",
+        json={"title": "  Quarterly research  "},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Quarterly research"
+    assert conversation.title == "Quarterly research"
+    session.commit.assert_called_once()
+
+
+def test_rename_conversation_rejects_blank_title(conversation_client):
+    client, session, _, _ = conversation_client
+    session.scalar.return_value = Mock()
+
+    response = client.patch(
+        f"/workspaces/{uuid4()}/conversations/{uuid4()}",
+        json={"title": "   "},
+    )
+
+    assert response.status_code == 422
+    session.commit.assert_not_called()
+
+
+def test_delete_conversation(conversation_client):
+    client, session, _, _ = conversation_client
+    workspace_id, conversation_id = uuid4(), uuid4()
+    conversation = Mock()
+    session.scalar.return_value = conversation
+
+    response = client.delete(f"/workspaces/{workspace_id}/conversations/{conversation_id}")
+
+    assert response.status_code == 204
+    session.delete.assert_called_once_with(conversation)
+    session.commit.assert_called_once()
+
+
+def test_delete_unknown_conversation(conversation_client):
+    client, session, _, _ = conversation_client
+    session.scalar.return_value = None
+
+    response = client.delete(f"/workspaces/{uuid4()}/conversations/{uuid4()}")
+
+    assert response.status_code == 404
+    session.delete.assert_not_called()
+    session.commit.assert_not_called()
+
+
+def test_first_question_sets_conversation_title(conversation_client):
+    client, session, _, _ = conversation_client
+    workspace_id, conversation_id = uuid4(), uuid4()
+    conversation = Mock(title=None)
+    session.scalar.side_effect = [conversation, Mock(), 0]
+    saved = []
+    session.add_all.side_effect = lambda messages: saved.extend(messages)
+
+    def assign_message_ids():
+        for message in saved:
+            message.id = uuid4()
+
+    session.flush.side_effect = assign_message_ids
+
+    result = AskResponse(answer="Grounded answer.", abstained=False, citations=[])
+    with patch("app.routes.ask_workspace", return_value=result):
+        response = client.post(
+            f"/workspaces/{workspace_id}/conversations/{conversation_id}/ask",
+            json={"query": "  Summarize the quarterly revenue trends  "},
+        )
+
+    assert response.status_code == 200
+    assert conversation.title == "Summarize the quarterly revenue trends"

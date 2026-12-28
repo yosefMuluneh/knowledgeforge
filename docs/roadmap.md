@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stages 1–4 merged into main. Stage 5 verified on its feature branch.
+Status: Stages 1–5 merged into main. Stage 6 initial implementation is in progress on its feature branch.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -66,13 +66,20 @@ Branch: `feature/grounded-answer-generation`
 - Citation validation checks source identifiers, not factual entailment.
 - Broader answer quality and faithfulness evaluation remains Stage 7.
 
-## 6. Product interface — planned
+## 6. Product interface — in progress
 Branch: `feature/knowledge-workspace`
 
-- [ ] Workspace and document library
-- [ ] Upload and processing status
-- [ ] Chat and source viewer
-- [ ] Responsive UI and error states
+- [ ] Workspace creation and switching
+- [ ] Document library and PDF upload
+- [ ] Safe document deletion with original-file and indexed-chunk cleanup
+- [ ] Per-document retrieval and chat source filtering
+- [ ] Processing status and failure states
+- [ ] Persistent chat and conversation navigation
+- [ ] Citation viewer with retrieved source passages
+- [ ] Responsive layout and API error handling
+- [ ] Frontend lint, typecheck, production build and live API verification
+
+Initial implementation is being developed on the feature branch. Do not mark the stage complete until local API integration and frontend acceptance checks pass.
 
 ## 7. Evaluation, observability and deployment — planned
 Branch: `feature/evaluation-observability`

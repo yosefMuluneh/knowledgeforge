@@ -55,15 +55,19 @@ def test_search_scopes_and_ranks(session):
     session.add_all([a, b])
     session.flush()
     best = add_chunk(session, a, "relevant")
+    selected = add_chunk(session, a, "other")
     add_chunk(session, a, "other")
     add_chunk(session, b, "relevant")
     add_chunk(session, a, "relevant", status="failed")
     add_chunk(session, a, "relevant", model="different-model")
     rows = search_chunks(session, a.id, "relevant", 5, FakeProvider())
-    assert len(rows) == 2
+    assert len(rows) == 3
     assert rows[0]["id"] == best.id
     assert rows[0]["distance"] < rows[1]["distance"]
     assert len(search_chunks(session, a.id, "relevant", 1, FakeProvider())) == 1
+    scoped = search_chunks(session, a.id, "relevant", 5, FakeProvider(), selected.document_id)
+    assert scoped
+    assert {row["document_id"] for row in scoped} == {selected.document_id}
 
 
 def test_backfill_legacy_chunks(session):

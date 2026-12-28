@@ -10,12 +10,17 @@ from app.models import Document, DocumentChunk
 
 
 def search_chunks(
-    session: Session, workspace_id: UUID, query: str, limit: int, provider: EmbeddingProvider
+    session: Session,
+    workspace_id: UUID,
+    query: str,
+    limit: int,
+    provider: EmbeddingProvider,
+    document_id: UUID | None = None,
 ) -> list[dict]:
     vectors = provider.embed([query])
     validate_vectors(vectors, 1)
     distance = DocumentChunk.embedding.cosine_distance(vectors[0]).label("distance")
-    rows = session.execute(
+    statement = (
         select(
             DocumentChunk.id,
             DocumentChunk.document_id,
@@ -32,7 +37,8 @@ def search_chunks(
             DocumentChunk.embedding.is_not(None),
             DocumentChunk.embedding_model == provider.model_id,
         )
-        .order_by(distance, DocumentChunk.id)
-        .limit(limit)
-    ).mappings()
+    )
+    if document_id is not None:
+        statement = statement.where(DocumentChunk.document_id == document_id)
+    rows = session.execute(statement.order_by(distance, DocumentChunk.id).limit(limit)).mappings()
     return [dict(row) for row in rows]

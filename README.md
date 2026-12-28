@@ -33,7 +33,14 @@ uv run uvicorn app.main:app --reload
 
 API: http://127.0.0.1:8000/health and /health/ready.
 
-In a second terminal:
+Run the ingestion worker in another terminal so uploaded PDFs are processed:
+
+```bash
+cd backend
+uv run python -m app.worker
+```
+
+In a third terminal, start the frontend:
 
 ```bash
 cd frontend
@@ -44,7 +51,7 @@ pnpm build
 pnpm dev
 ```
 
-Web: http://localhost:3000. The database uses host port 5435 by default. Adjust both POSTGRES_PORT and DATABASE_URL in .env if needed.
+Web: http://localhost:3000. The frontend proxies API requests through a same-origin Next.js route to FastAPI, avoiding browser CORS configuration. The proxy defaults to http://127.0.0.1:8000; set KNOWLEDGEFORGE_API_URL in frontend/.env.local if the backend runs elsewhere. The database uses host port 5435 by default. Adjust both POSTGRES_PORT and DATABASE_URL in .env if needed.
 
 ## Implemented capabilities
 

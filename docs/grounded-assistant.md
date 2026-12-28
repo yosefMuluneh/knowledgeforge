@@ -16,26 +16,58 @@ with page-level citations and insufficient-evidence abstention.
 The answer endpoint is stateless. The conversation endpoint additionally
 persists question/answer pairs and their citation metadata.
 
-## Local model configuration
+## Hybrid model configuration
 
-Example Ollama configuration:
+KnowledgeForge uses a local-first generation strategy with an optional
+Groq fallback. Local Ollama is attempted first; if its request fails or
+exceeds the configured timeout, the same grounded prompt is sent to Groq.
+If Groq is not configured, the application remains local-only.
+
+Example configuration:
 
 ```env
+# Local Ollama answer model
 LLM_BASE_URL=http://localhost:11434/v1
 LLM_MODEL=qwen3:1.7b
 LLM_API_KEY=ollama
-LLM_TIMEOUT=120
+LLM_TIMEOUT=20
+
+# Remote Groq fallback
+LLM_FALLBACK_ENABLED=true
+GROQ_BASE_URL=https://api.groq.com/openai/v1
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_API_KEY=your-groq-api-key
+GROQ_TIMEOUT=45
 ```
 
-Pull the generation model:
+Set `GROQ_API_KEY` in the root `.env` file. Do not commit the key.
+The backend reads it server-side; it must not be exposed through frontend
+environment variables or sent to the browser.
+
+Get a Groq API key from the Groq Console. The remote provider is only
+activated when a non-empty key is configured and fallback is enabled.
+
+The local embedding configuration remains independent and continues to
+use Qwen3 embedding 0.6B with 1024-dimensional vectors. Document ingestion
+and query embedding therefore remain local; only the retrieved passages
+and question are sent to Groq when fallback is used. Do not enable remote
+fallback for workspaces whose document contents must remain on-device.
+
+The local timeout is intentionally shorter than the previous 120-second
+setting. If local inference does not complete within that window, the
+request proceeds to Groq. The remote request has its own timeout. A local
+request that times out at the client may take a short time to stop inside
+Ollama, so fallback does not guarantee immediate release of local CPU/RAM.
+
+Both providers receive the same evidence-constrained prompt. Existing
+source-ID citation validation and insufficient-evidence abstention remain
+in place regardless of which provider generates the answer.
+
+Pull the local generation model:
 
 ```bash
 ollama pull qwen3:1.7b
 ```
-
-The local embedding configuration uses Qwen3 embedding 0.6B with
-1024-dimensional vectors. Hybrid retrieval uses PostgreSQL full-text
-search and vector search with reciprocal rank fusion.
 
 Optional reranking requires a configured TEI reranker.
 
@@ -109,8 +141,8 @@ for user authentication or authorization.
 
 ## Verification
 
-- 82 automated tests passed.
-- Ruff lint and formatting checks passed.
+- 82 automated tests passed before the hybrid provider change.
+- Ruff lint and formatting checks passed before the hybrid provider change.
 - PostgreSQL integration verified sequential and concurrent persistence.
 - Six concurrent requests produced 16 consecutive messages including
   two earlier exchanges.
