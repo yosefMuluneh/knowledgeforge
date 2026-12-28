@@ -173,6 +173,7 @@ export default function WorkspaceClient() {
   const [busySource, setBusySource] = useState("");
   const [selectedDocumentId, setSelectedDocumentId] = useState("");
   const [deletingDocumentId, setDeletingDocumentId] = useState("");
+  const [documentToDelete, setDocumentToDelete] = useState<DocumentItem | null>(null);
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -227,14 +228,16 @@ export default function WorkspaceClient() {
   }, []);
 
   useEffect(() => {
-    if (!workspaceId) return;
+    // Document status is the only workspace data that changes in the background.
+    // Conversations are refreshed after explicit user actions, not polled.
+    if (!workspaceId || activeCount === 0) return;
     let cancelled = false;
-    async function refresh() {
+    let inFlight = false;
+    async function refreshDocuments() {
+      if (inFlight) return;
+      inFlight = true;
       try {
-        const [docs, chats] = await Promise.all([
-          api<DocumentItem[]>(`/workspaces/${workspaceId}/documents`),
-          api<Conversation[]>(`/workspaces/${workspaceId}/conversations`),
-        ]);
+        const docs = await api<DocumentItem[]>(`/workspaces/${workspaceId}/documents`);
         if (cancelled) return;
         setDocuments(docs);
         setSelectedDocumentId((current) =>
@@ -242,19 +245,18 @@ export default function WorkspaceClient() {
             ? current
             : "",
         );
-        setConversations(chats);
-        setConversationId((current) => current && chats.some((item) => item.id === current) ? current : chats[0]?.id ?? "");
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load workspace");
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not refresh documents");
+      } finally {
+        inFlight = false;
       }
     }
-    void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 5000);
+    const timer = window.setInterval(() => { void refreshDocuments(); }, 5000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [workspaceId]);
+  }, [workspaceId, activeCount]);
 
   const loadMessages = useCallback(async (id: string, chatId: string) => {
     if (!id || !chatId) { setMessages([]); return; }
@@ -339,12 +341,9 @@ export default function WorkspaceClient() {
     }
   }
 
-  async function deleteDocument(document: DocumentItem) {
-    if (!workspaceId || deletingDocumentId) return;
-    const confirmed = window.confirm(
-      `Delete "${document.filename}" from this workspace? Its indexed passages will also be removed. This cannot be undone.`,
-    );
-    if (!confirmed) return;
+  async function deleteDocument() {
+    const document = documentToDelete;
+    if (!workspaceId || !document || deletingDocumentId) return;
 
     setDeletingDocumentId(document.id);
     setError("");
@@ -354,6 +353,7 @@ export default function WorkspaceClient() {
       });
       setDocuments((items) => items.filter((item) => item.id !== document.id));
       setSelectedDocumentId((current) => current === document.id ? "" : current);
+      setDocumentToDelete(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete document");
     } finally {
@@ -535,9 +535,9 @@ export default function WorkspaceClient() {
                     <button
                       className="document-delete"
                       type="button"
-                      onClick={() => void deleteDocument(doc)}
-                      disabled={Boolean(deletingDocumentId) || doc.status === "processing"}
-                      title={doc.status === "processing" ? "Wait until processing finishes" : "Delete document"}
+                      onClick={() => setDocumentToDelete(doc)}
+                      disabled={Boolean(deletingDocumentId) || doc.status === "processing" || doc.status === "pending"}
+                      title={doc.status === "processing" || doc.status === "pending" ? "Wait until processing finishes" : "Delete document"}
                       aria-label={`Delete ${doc.filename}`}
                     >
                       {deletingDocumentId === doc.id ? "Deleting…" : "Remove"}
@@ -657,6 +657,31 @@ export default function WorkspaceClient() {
             <input id="workspace-name" autoFocus value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} placeholder="e.g. Product research" maxLength={200} />
             <button className="button button-primary modal-submit" disabled={creatingWorkspace || !workspaceName.trim()}>{creatingWorkspace ? "Creating…" : "Create workspace"}</button>
           </form>
+        </div>
+      )}
+
+      {documentToDelete && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deletingDocumentId) setDocumentToDelete(null);
+          }}
+        >
+          <section className="modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="delete-document-title" aria-describedby="delete-document-description">
+            <div className="confirm-icon" aria-hidden="true">!</div>
+            <p className="eyebrow">REMOVE SOURCE DOCUMENT</p>
+            <h2 id="delete-document-title">Delete this document?</h2>
+            <p id="delete-document-description">
+              <strong>{documentToDelete.filename}</strong> and its indexed passages will be permanently removed from this workspace. This action cannot be undone.
+            </p>
+            <div className="confirm-actions">
+              <button type="button" className="button button-quiet" onClick={() => setDocumentToDelete(null)} disabled={Boolean(deletingDocumentId)}>Cancel</button>
+              <button type="button" className="button button-danger" onClick={() => void deleteDocument()} disabled={Boolean(deletingDocumentId)}>
+                {deletingDocumentId === documentToDelete.id ? "Removing…" : "Delete document"}
+              </button>
+            </div>
+          </section>
         </div>
       )}
 
