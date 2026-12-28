@@ -85,10 +85,16 @@ def generate_answer(
         if answer.strip() == "INSUFFICIENT_EVIDENCE":
             return GroundedAnswer(ABSTENTION, True, [])
 
-        citation_groups = re.findall(r"\[((?:S\d+)(?:\s*,\s*S\d+)*)\]", answer)
+        citation_groups = re.findall(
+            r"\[((?:S\d+)(?:\s*,\s*S\d+)*)\]|【((?:S\d+)(?:\s*,\s*S\d+)*)】",
+            answer,
+        )
         cited_ids = list(
             dict.fromkeys(
-                source_id for group in citation_groups for source_id in re.findall(r"S\d+", group)
+                source_id
+                for groups in citation_groups
+                for group in groups
+                for source_id in re.findall(r"S\d+", group)
             )
         )
         if cited_ids and all(source_id in source_map for source_id in cited_ids):
