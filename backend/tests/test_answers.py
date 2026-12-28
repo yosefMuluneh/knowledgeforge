@@ -60,3 +60,34 @@ def test_invalid_citations(sources, answer):
 
     with pytest.raises(ValueError, match="citations"):
         generate_answer("What changed?", sources, provider)
+
+
+
+def test_retries_invalid_citations_with_allowed_source_ids(sources):
+    provider = Mock()
+    provider.generate.side_effect = [
+        "Revenue increased by 15% [S4].",
+        "Revenue increased by 15% [S1].",
+    ]
+
+    result = generate_answer("How did revenue change?", sources, provider)
+
+    assert not result.abstained
+    assert result.answer == "Revenue increased by 15% [S1]."
+    assert result.citations == sources
+    assert provider.generate.call_count == 2
+    assert "Allowed citation IDs: S1" in provider.generate.call_args_list[0].kwargs["user"]
+    assert "invalid citations" in provider.generate.call_args_list[1].kwargs["system"]
+
+
+def test_retries_answer_without_citations(sources):
+    provider = Mock()
+    provider.generate.side_effect = [
+        "Revenue increased by 15%.",
+        "Revenue increased by 15% [S1].",
+    ]
+
+    result = generate_answer("How did revenue change?", sources, provider)
+
+    assert result.answer.endswith("[S1].")
+    assert result.citations == sources
