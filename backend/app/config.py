@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     groq_api_key: SecretStr = SecretStr("")
     groq_timeout: float = 45.0
+    groq_max_completion_tokens: int = 4096
+    groq_reasoning_effort: str = "low"
 
     reranker_base_url: str = ""
 
