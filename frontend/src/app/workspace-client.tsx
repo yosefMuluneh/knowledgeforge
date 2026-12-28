@@ -594,10 +594,10 @@ export default function WorkspaceClient() {
             {workspace && <span className="connection-pill"><span /> API connected</span>}
             {workspace && (
               <button className="button button-quiet header-icon-button" onClick={() => void refreshWorkspace()} disabled={refreshingWorkspace} aria-label="Refresh workspace" title="Refresh workspace">
-                {refreshingWorkspace ? "…" : "↻"}
+                {refreshingWorkspace ? "…" : "↻"}<span className="header-action-label">Refresh</span>
               </button>
             )}
-            <button className="button button-quiet header-icon-button" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace">＋</button>
+            <button className="button button-quiet header-icon-button" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace"><span aria-hidden="true">＋</span><span className="header-action-label">New workspace</span></button>
             {view === "ask" && <button className="button button-quiet header-icon-button mobile-new-chat" onClick={() => void createConversation()} aria-label="New chat" title="New chat">✎</button>}
             {view === "ask" && <button className="button button-quiet header-icon-button mobile-library" onClick={() => setView("library")} aria-label="Document library" title="Document library">▤</button>}
             {view === "library" && <button className="button button-quiet header-icon-button mobile-ask" onClick={() => setView("ask")} aria-label="Back to chat" title="Back to chat">←</button>}
