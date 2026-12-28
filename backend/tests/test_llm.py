@@ -126,6 +126,7 @@ def test_fallback_does_not_hide_unexpected_programming_errors():
     assert local.calls == 1
     assert remote.calls == 0
 
+
 def test_provider_includes_optional_request_options():
     provider = OpenAICompatibleLLM(
         base_url="https://api.groq.com/openai/v1",
@@ -149,4 +150,4 @@ def test_provider_includes_optional_request_options():
     assert body["max_completion_tokens"] == 4096
     assert body["reasoning_effort"] == "low"
     assert body["include_reasoning"] is False
-\n
+
