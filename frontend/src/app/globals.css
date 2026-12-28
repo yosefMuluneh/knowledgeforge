@@ -1351,3 +1351,64 @@ h1, h2, p { margin-top: 0; }
   .chat-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
   .chat-heading-tools { width: 100%; justify-content: flex-start; }
 }
+
+
+/* Compact mobile header: workspace and document selectors stay adjacent. */
+.mobile-source-picker { display: none; min-width: 0; flex: 0 1 128px; }
+.mobile-source-picker .source-menu { width: 100%; }
+.mobile-new-workspace { display: none; }
+.upload-progress { position: relative; padding-right: 38px; }
+.upload-progress-dismiss {
+  display: grid;
+  flex: 0 0 27px;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid rgba(160,190,190,.16);
+  border-radius: 7px;
+  color: #91a8b5;
+  background: rgba(255,255,255,.035);
+  font: 400 19px/1 sans-serif;
+  cursor: pointer;
+}
+.upload-progress-dismiss:hover {
+  border-color: rgba(231,133,133,.32);
+  color: #efa69b;
+  background: rgba(145,61,61,.12);
+}
+@media (max-width: 650px) {
+  .topbar { gap: 6px; padding-right: 7px; padding-left: 7px; }
+  .mobile-workspace-picker { flex: 1 1 105px; min-width: 78px; }
+  .mobile-workspace-picker .workspace-menu > summary { min-height: 35px; padding: 0 7px; font-size: 10px; }
+  .mobile-source-picker { display: block; flex: 0 1 112px; }
+  .mobile-source-picker .source-menu > summary { min-height: 35px; padding: 0 7px; font-size: 9px; }
+  .topbar-actions { flex: 0 0 auto; gap: 5px; margin-left: 0; }
+  .topbar-actions .mobile-new-workspace {
+    display: grid !important;
+    flex: 0 0 34px;
+    place-items: center;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border: 1px solid rgba(130,226,195,.22);
+    border-radius: 9px;
+    color: #bcebd8;
+    font: 500 20px/1 "DM Sans", sans-serif;
+  }
+  .topbar-actions .mobile-new-chat { display: none !important; }
+  .chat-context .source-filter { display: none !important; }
+  .upload-progress { padding-right: 7px; }
+  .upload-progress-dismiss { margin-left: 2px; }
+}
+@media (max-width: 380px) {
+  .topbar { gap: 4px; padding-right: 5px; padding-left: 5px; }
+  .mobile-workspace-picker { flex-basis: 94px; }
+  .mobile-source-picker { flex-basis: 100px; }
+  .mobile-workspace-picker .workspace-menu > summary,
+  .mobile-source-picker .source-menu > summary { font-size: 8px; }
+  .topbar-actions .mobile-new-workspace { flex-basis: 31px; width: 31px; min-width: 31px; }
+}
