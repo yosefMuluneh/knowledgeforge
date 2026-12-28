@@ -1056,3 +1056,176 @@ h1, h2, p { margin-top: 0; }
     stroke-linecap: round;
   }
 }
+
+
+/* Latest chat workspace refinements: compact desktop header and integrated composer. */
+@media (min-width: 651px) {
+  .chat-context { display: none !important; }
+  .topbar { gap: 12px; }
+  .topbar .breadcrumb { flex: 1 1 auto; min-width: 100px; }
+  .desktop-source-controls {
+    display: flex;
+    flex: 0 1 390px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    min-width: 0;
+    margin-left: auto;
+  }
+  .desktop-source-count {
+    flex: 0 0 auto;
+    color: #9eafbc;
+    font: 500 9px Manrope, sans-serif;
+    white-space: nowrap;
+  }
+  .desktop-source-controls .source-menu { flex: 1 1 210px; min-width: 130px; max-width: 230px; }
+  .desktop-source-controls .source-menu > summary { min-height: 36px; font-size: 10px; }
+  .desktop-new-chat-button { flex: 0 0 auto; white-space: nowrap; }
+}
+.desktop-source-controls { display: none; }
+.desktop-new-chat-button { display: inline-flex; align-items: center; gap: 5px; }
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+.composer textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.composer-upload-button {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 2px;
+  padding: 0;
+  border: 1px solid rgba(130,226,195,.2);
+  border-radius: 10px;
+  color: #a8dcca;
+  background: rgba(91,182,156,.08);
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+.composer-upload-button:hover:not(:disabled) {
+  border-color: rgba(130,226,195,.48);
+  color: #d7f5e9;
+  background: rgba(91,182,156,.16);
+}
+.composer-upload-button:disabled { opacity: .5; cursor: wait; }
+.composer-upload-button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+.composer .send-button {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin-bottom: 1px;
+  padding: 0;
+  border-radius: 10px;
+}
+.composer .send-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.composer .send-button:disabled { opacity: .45; cursor: not-allowed; }
+.composer-footer { display: none !important; }
+.upload-progress {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  margin: 5px 0 2px;
+  padding: 9px 11px;
+  border: 1px solid rgba(130,226,195,.17);
+  border-radius: 9px;
+  color: #c8e9dd;
+  background: rgba(91,182,156,.07);
+}
+.upload-progress-indicator {
+  display: grid;
+  flex: 0 0 25px;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid rgba(130,226,195,.24);
+  border-radius: 50%;
+  color: #9be0c4;
+  font-size: 12px;
+}
+.upload-progress:not(.upload-progress-failed) .upload-progress-indicator:empty {
+  border: 2px solid rgba(130,226,195,.2);
+  border-top-color: #91d9bd;
+  animation: upload-spin .8s linear infinite;
+}
+.upload-progress > span:last-child { display: grid; min-width: 0; gap: 2px; }
+.upload-progress strong { font: 600 10px Manrope, sans-serif; }
+.upload-progress small { overflow: hidden; color: #8fa7b5; font: 400 9px Manrope, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.upload-progress-failed { border-color: rgba(231,133,133,.24); background: rgba(145,61,61,.09); }
+.upload-progress-failed .upload-progress-indicator { border-color: rgba(231,133,133,.3); color: #efa69b; }
+.upload-spinner, .send-spinner {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(190,225,214,.25);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: upload-spin .8s linear infinite;
+}
+@keyframes upload-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 650px) {
+  .composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+    margin-top: 6px;
+    padding: 7px 7px;
+  }
+  .composer-upload-button {
+    flex-basis: 35px;
+    width: 35px;
+    height: 39px;
+    margin-bottom: 1px;
+  }
+  .composer textarea {
+    flex: 1 1 auto;
+    width: 0;
+    min-height: 39px;
+    max-height: 104px;
+    padding: 7px 2px;
+    font-size: 12px;
+  }
+  .composer .send-button {
+    flex-basis: 38px;
+    width: 38px;
+    min-width: 38px;
+    height: 39px;
+    min-height: 39px;
+    margin-bottom: 1px;
+  }
+  .composer-footer { display: none !important; }
+  .upload-progress { gap: 8px; margin: 5px 0 1px; padding: 7px 9px; }
+  .upload-progress small { max-width: 75vw; }
+}
+@media (max-width: 380px) {
+  .composer { gap: 5px; padding-right: 6px; padding-left: 6px; }
+  .composer-upload-button { flex-basis: 32px; width: 32px; }
+  .composer .send-button { flex-basis: 36px; width: 36px; min-width: 36px; }
+}
