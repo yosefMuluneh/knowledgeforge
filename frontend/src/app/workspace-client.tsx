@@ -187,6 +187,17 @@ export default function WorkspaceClient() {
   const fileInput = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const pullStartY = useRef<number | null>(null);
+  const [scrollbarActive, setScrollbarActive] = useState(false);
+  const scrollbarTimer = useRef<number | null>(null);
+  const handleScrollableAreaScroll = () => {
+    setScrollbarActive(true);
+    if (scrollbarTimer.current !== null) window.clearTimeout(scrollbarTimer.current);
+    scrollbarTimer.current = window.setTimeout(() => setScrollbarActive(false), 850);
+  };
+
+  useEffect(() => () => {
+    if (scrollbarTimer.current !== null) window.clearTimeout(scrollbarTimer.current);
+  }, []);
 
   const workspace = useMemo(
     () => workspaces.find((item) => item.id === workspaceId) ?? null,
@@ -696,7 +707,8 @@ export default function WorkspaceClient() {
           </section>
         ) : view === "library" ? (
           <section
-            className="content-view"
+            className={scrollbarActive ? "content-view scrollbar-active" : "content-view"}
+            onScroll={handleScrollableAreaScroll}
             onTouchStart={(event) => { pullStartY.current = event.touches[0]?.clientY ?? null; }}
             onTouchEnd={(event) => {
               const startY = pullStartY.current;
@@ -827,7 +839,8 @@ export default function WorkspaceClient() {
               <button onClick={() => setView("library")}>Manage library <span>↗</span></button>
             </div>
             <div
-              className="messages-area"
+              className={scrollbarActive ? "messages-area scrollbar-active" : "messages-area"}
+              onScroll={handleScrollableAreaScroll}
               onTouchStart={(event) => { pullStartY.current = event.touches[0]?.clientY ?? null; }}
               onTouchEnd={(event) => {
                 const startY = pullStartY.current;
