@@ -257,7 +257,7 @@ export default function WorkspaceClient() {
         <Link className="brand" href="/" aria-label="KnowledgeForge home">
           <span className="brand-mark">K</span>
           <span>Knowledge<span className="brand-light">Forge</span><small>DOCUMENT INTELLIGENCE</small></span>
-        </a>
+        </Link>
 
         <div className="workspace-switcher">
           <label htmlFor="workspace-select">WORKSPACE</label>
