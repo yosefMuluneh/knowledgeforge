@@ -65,7 +65,7 @@ function statusLabel(status: DocumentItem["status"]) {
 
 function normalizeMarkdown(value: string) {
   return value
-    .replace(/\\\\([*_\\x60#\\-[\\]])/g, "$1")
+    .replace(/\\([*_#\-[\]])/g, "$1")
     .replace(/&#x20;|&#32;|&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&");
 }
@@ -75,14 +75,13 @@ function MarkdownInline({ text, citations, onCitationClick }: {
   citations: Citation[];
   onCitationClick: (citation: Citation) => void;
 }) {
-  const normalized = normalizeMarkdown(text);
-  const tokens = normalized.split(/(\\*\\*[^*]+\\*\\*|__[^_]+__|(?<!\\*)\\*[^*\\n]+\\*|(?<!_)_[^_\\n]+_|\\x60[^\\x60]+\\x60|\\[S\\d+\\])/g);
+  const tokens = normalizeMarkdown(text).split(/(\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_|\[S\d+\])/g);
   return <>{tokens.map((token, index) => {
-    const citationMatch = token.match(/^\\[(S\\d+)\\]$/);
+    const citationMatch = token.match(/^\[(S\d+)\]$/);
     if (citationMatch) {
       const citation = citations.find((item) => item.source_id === citationMatch[1]);
       return citation
-        ? <button className="inline-citation" key={index} onClick={() => onCitationClick(citation)} title={`Open ${citation.filename}, page ${citation.page_number}`}>{citationMatch[1]}</button>
+        ? <button className="inline-citation" key={index} onClick={() => onCitationClick(citation)} title={"Open " + citation.filename + ", page " + citation.page_number}>{citationMatch[1]}</button>
         : <span className="inline-citation-text" key={index}>{citationMatch[1]}</span>;
     }
     if ((token.startsWith("**") && token.endsWith("**")) || (token.startsWith("__") && token.endsWith("__"))) {
@@ -91,7 +90,6 @@ function MarkdownInline({ text, citations, onCitationClick }: {
     if ((token.startsWith("*") && token.endsWith("*")) || (token.startsWith("_") && token.endsWith("_"))) {
       return <em key={index}>{token.slice(1, -1)}</em>;
     }
-    if (token.startsWith("`") && token.endsWith("`")) return <code key={index}>{token.slice(1, -1)}</code>;
     return token;
   })}</>;
 }
@@ -101,39 +99,35 @@ function MarkdownContent({ content, citations, onCitationClick }: {
   citations: Citation[];
   onCitationClick: (citation: Citation) => void;
 }) {
-  const lines = normalizeMarkdown(content).replace(/\\r\\n?/g, "\\n").split("\\n");
+  const lines = normalizeMarkdown(content).replace(/\r\n?/g, "\n").split("\n");
   const blocks: React.ReactNode[] = [];
   let paragraph: string[] = [];
   let listItems: Array<{ text: string; indent: number; ordered: boolean }> = [];
 
   const flushParagraph = () => {
     if (!paragraph.length) return;
-    blocks.push(<p key={`p-${blocks.length}`}>{paragraph.map((line) => line.trim()).join(" ")}</p>);
+    blocks.push(<p key={blocks.length}>{paragraph.map((line) => line.trim()).join(" ")}</p>);
     paragraph = [];
   };
   const flushList = () => {
     if (!listItems.length) return;
-    const ordered = listItems[0].ordered;
+    const ListTag = listItems[0].ordered ? "ol" : "ul";
     blocks.push(
-      <ul className="answer-list" key={`l-${blocks.length}`}>
+      <ListTag className="answer-list" key={blocks.length}>
         {listItems.map((item, index) => (
           <li className={item.indent > 0 ? "answer-list-nested" : undefined} key={index}>
             <MarkdownInline text={item.text} citations={citations} onCitationClick={onCitationClick} />
           </li>
         ))}
-      </ul>,
+      </ListTag>,
     );
-    if (ordered) {
-      const block = blocks[blocks.length - 1] as React.ReactElement<{ className?: string }>;
-      blocks[blocks.length - 1] = <ol className={block.props.className} key={block.key}>{(block.props.children as React.ReactNode)}</ol>;
-    }
     listItems = [];
   };
 
   for (const rawLine of lines) {
     const line = rawLine.trimEnd();
     if (!line.trim()) { flushParagraph(); flushList(); continue; }
-    const heading = line.match(/^\\s{0,3}(#{1,3})\\s+(.+)$/);
+    const heading = line.match(/^\s{0,3}(#{1,3})\s+(.+)$/);
     if (heading) {
       flushParagraph(); flushList();
       const level = heading[1].length;
@@ -141,13 +135,13 @@ function MarkdownContent({ content, citations, onCitationClick }: {
       blocks.push(level === 1 ? <h3 key={blocks.length}>{text}</h3> : level === 2 ? <h4 key={blocks.length}>{text}</h4> : <h5 key={blocks.length}>{text}</h5>);
       continue;
     }
-    const list = line.match(/^(\\s*)(?:[-*+]\\s+|\\d+[.)]\\s+)(.+)$/);
+    const list = line.match(/^(\s*)(?:[-*+]\s+|\d+[.)]\s+)(.+)$/);
     if (list) {
       flushParagraph();
-      listItems.push({ text: list[2], indent: list[1].length, ordered: /^\\s*\\d/.test(line) });
+      listItems.push({ text: list[2], indent: list[1].length, ordered: /^\s*\d/.test(line) });
       continue;
     }
-    if (/^\\s*([-*_])\\1{2,}\\s*$/.test(line)) {
+    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
       flushParagraph(); flushList(); blocks.push(<hr key={blocks.length} />); continue;
     }
     flushList();
