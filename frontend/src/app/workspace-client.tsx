@@ -469,10 +469,37 @@ export default function WorkspaceClient() {
 
         <div className="workspace-switcher">
           <label htmlFor="workspace-select">WORKSPACE</label>
-          <select id="workspace-select" value={workspaceId} onChange={(event) => { const nextWorkspaceId = event.target.value; setWorkspaceId(nextWorkspaceId); setSelectedDocumentId(""); setPendingQuestion(null); setSource(null); void loadWorkspaceData(nextWorkspaceId); }}>
-            {workspaces.length === 0 && <option value="">No workspaces yet</option>}
-            {workspaces.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
-          </select>
+          <details className="workspace-menu">
+            <summary aria-label="Choose workspace" aria-haspopup="listbox">
+              <span>{workspace?.name ?? "No workspaces yet"}</span>
+              <span className="workspace-menu-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            {workspaces.length > 0 && (
+              <div className="workspace-menu-options" role="listbox" aria-label="Workspaces">
+                {workspaces.map((item) => (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={workspaceId === item.id}
+                    className={workspaceId === item.id ? "workspace-menu-option selected" : "workspace-menu-option"}
+                    key={item.id}
+                    onClick={(event) => {
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                      if (item.id === workspaceId) return;
+                      setWorkspaceId(item.id);
+                      setSelectedDocumentId("");
+                      setPendingQuestion(null);
+                      setSource(null);
+                      void loadWorkspaceData(item.id);
+                    }}
+                  >
+                    <span>{item.name}</span>
+                    {workspaceId === item.id && <span aria-hidden="true">✓</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </details>
         </div>
 
         <div className="side-section-label">YOUR SPACE</div>
@@ -570,21 +597,26 @@ export default function WorkspaceClient() {
               <div className="document-list">
                 {documents.map((doc) => (
                   <article className="document-row" key={doc.id}>
-                    <div className="pdf-icon">PDF</div>
-                    <div className="document-details"><strong>{doc.filename}</strong><span>Added {shortDate(doc.created_at)}</span>{doc.status === "failed" && doc.error_message && <small>{doc.error_message}</small>}</div>
-                    <span className={`status-badge status-${doc.status}`}><i />{statusLabel(doc.status)}</span>
                     <a
-                      className="document-open"
-                      href={`/api/backend/workspaces/${workspaceId}/documents/${doc.id}/file`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Open ${doc.filename}`}
-                      title={doc.status === "completed" ? "Open PDF in a new tab" : "Available after processing finishes"}
+                      className={doc.status === "completed" ? "pdf-icon document-file-link" : "pdf-icon"}
+                      href={doc.status === "completed" ? `/api/backend/workspaces/${workspaceId}/documents/${doc.id}/file` : undefined}
+                      target={doc.status === "completed" ? "_blank" : undefined}
+                      rel={doc.status === "completed" ? "noopener noreferrer" : undefined}
+                      aria-label={doc.status === "completed" ? `Open ${doc.filename}` : `PDF ${statusLabel(doc.status)}`}
                       aria-disabled={doc.status !== "completed"}
                       onClick={(event) => { if (doc.status !== "completed") event.preventDefault(); }}
-                    >
-                      Open PDF
-                    </a>
+                      title={doc.status === "completed" ? "Open PDF in a new tab" : "Available after processing finishes"}
+                    >PDF</a>
+                    <div className="document-details">
+                      {doc.status === "completed" ? (
+                        <a className="document-filename-link" href={`/api/backend/workspaces/${workspaceId}/documents/${doc.id}/file`} target="_blank" rel="noopener noreferrer">
+                          <strong>{doc.filename}</strong><span className="document-external-arrow" aria-hidden="true">↗</span>
+                        </a>
+                      ) : <strong>{doc.filename}</strong>}
+                      <span>Added {shortDate(doc.created_at)}</span>
+                      {doc.status === "failed" && doc.error_message && <small>{doc.error_message}</small>}
+                    </div>
+                    <span className={`status-badge status-${doc.status}`}><i />{statusLabel(doc.status)}</span>
                     <button
                       className="document-delete"
                       type="button"
