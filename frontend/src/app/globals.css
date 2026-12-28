@@ -660,6 +660,7 @@ h1, h2, p { margin-top: 0; }
     font-size: 11px;
   }
   .topbar-actions { flex: 0 0 auto; gap: 5px; }
+  .header-action-label { display: none; }
   .topbar-actions .connection-pill { display: none; }
   .topbar-actions .header-icon-button {
     display: inline-flex;
