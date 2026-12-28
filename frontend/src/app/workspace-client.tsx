@@ -169,6 +169,7 @@ export default function WorkspaceClient() {
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [pendingQuestion, setPendingQuestion] = useState<{ query: string; status: "searching" | "failed"; error?: string } | null>(null);
   const [busySource, setBusySource] = useState("");
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -322,8 +323,6 @@ export default function WorkspaceClient() {
     }
   }
 
-  const [pendingQuestion, setPendingQuestion] = useState<{ query: string; status: "searching" | "failed"; error?: string } | null>(null);
-
   async function submitQuestion(query: string, retry = false) {
     if (!query || !workspaceId || sending) return;
     setSending(true);
@@ -390,7 +389,7 @@ export default function WorkspaceClient() {
 
         <div className="workspace-switcher">
           <label htmlFor="workspace-select">WORKSPACE</label>
-          <select id="workspace-select" value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)}>
+          <select id="workspace-select" value={workspaceId} onChange={(event) => { setWorkspaceId(event.target.value); setPendingQuestion(null); }}>
             {workspaces.length === 0 && <option value="">No workspaces yet</option>}
             {workspaces.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
           </select>
@@ -570,7 +569,7 @@ export default function WorkspaceClient() {
               )}
             </div>
             <form className="composer" onSubmit={sendQuestion}>
-              <textarea ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your documents…" rows={2} maxLength={2000} disabled={sending} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+              <textarea ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your documents…" rows={2} maxLength={2000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
               <div className="composer-footer"><span>Answers are grounded in retrieved document passages.</span><button className="button button-primary send-button" disabled={!question.trim() || sending || readyCount === 0}>{sending ? "Thinking…" : "Ask KnowledgeForge"} <span>↗</span></button></div>
             </form>
             {readyCount === 0 && <p className="composer-hint">Upload a PDF and wait for processing to finish before asking questions.</p>}
