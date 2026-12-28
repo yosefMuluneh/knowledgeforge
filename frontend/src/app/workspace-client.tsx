@@ -256,6 +256,9 @@ export default function WorkspaceClient() {
     setError("");
     try {
       await loadWorkspaceData(workspaceId);
+      if (conversationId) {
+        await loadMessages(workspaceId, conversationId);
+      }
     } finally {
       setRefreshingWorkspace(false);
     }
