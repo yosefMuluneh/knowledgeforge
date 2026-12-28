@@ -90,3 +90,33 @@ def test_retries_answer_without_citations(sources):
 
     assert result.answer.endswith("[S1].")
     assert result.citations == sources
+
+
+
+def test_accepts_grouped_citation_ids():
+    sources = [
+        Source(
+            source_id="S1",
+            chunk_id=uuid4(),
+            document_id=uuid4(),
+            filename="report-a.pdf",
+            page_number=1,
+            content="Revenue increased.",
+        ),
+        Source(
+            source_id="S2",
+            chunk_id=uuid4(),
+            document_id=uuid4(),
+            filename="report-b.pdf",
+            page_number=3,
+            content="Costs decreased.",
+        ),
+    ]
+    provider = Mock()
+    provider.generate.return_value = "Revenue increased while costs decreased [S1, S2]."
+
+    result = generate_answer("Summarize the results.", sources, provider)
+
+    assert result.answer.endswith("[S1, S2].")
+    assert result.citations == sources
+    provider.generate.assert_called_once()
