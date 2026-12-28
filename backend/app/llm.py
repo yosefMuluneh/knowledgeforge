@@ -1,4 +1,4 @@
-"""LLM provider contract and OpenAI-compatible chat implementations."""
+""""LLM provider contract and OpenAI-compatible chat implementations."""
 
 import json
 import logging
@@ -58,6 +58,7 @@ class OpenAICompatibleLLM:
             headers={
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",
+                "User-Agent": "knowledgeforge/1.0",
             },
             method="POST",
         )
