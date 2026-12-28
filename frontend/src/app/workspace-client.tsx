@@ -163,6 +163,7 @@ export default function WorkspaceClient() {
   const [conversationId, setConversationId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [view, setView] = useState<"ask" | "library">("ask");
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [workspaceName, setWorkspaceName] = useState("");
   const [question, setQuestion] = useState("");
   const [source, setSource] = useState<{ citation: Citation; chunk: Chunk | null } | null>(null);
@@ -180,6 +181,7 @@ export default function WorkspaceClient() {
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const pullStartY = useRef<number | null>(null);
 
   const workspace = useMemo(
     () => workspaces.find((item) => item.id === workspaceId) ?? null,
@@ -480,7 +482,8 @@ export default function WorkspaceClient() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      {mobileDrawerOpen && <button className="mobile-drawer-backdrop" type="button" aria-label="Close navigation" onClick={() => setMobileDrawerOpen(false)} />}
+      <aside className={mobileDrawerOpen ? "sidebar mobile-drawer-open" : "sidebar"}>
         <Link className="brand" href="/" aria-label="KnowledgeForge home">
           <span className="brand-mark">K</span>
           <span>Knowledge<span className="brand-light">Forge</span><small>DOCUMENT INTELLIGENCE</small></span>
@@ -521,12 +524,13 @@ export default function WorkspaceClient() {
           </details>
         </div>
 
+        <button className="drawer-new-workspace" type="button" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); setMobileDrawerOpen(false); }}>＋ New workspace</button>
         <div className="side-section-label">YOUR SPACE</div>
         <nav className="side-nav" aria-label="Workspace navigation">
-          <button className={view === "ask" ? "nav-item active" : "nav-item"} onClick={() => setView("ask")}>
+          <button className={view === "ask" ? "nav-item active" : "nav-item"} onClick={() => { setView("ask"); setMobileDrawerOpen(false); }}>
             <span className="nav-icon">✳</span> Ask your documents
           </button>
-          <button className={view === "library" ? "nav-item active" : "nav-item"} onClick={() => setView("library")}>
+          <button className={view === "library" ? "nav-item active" : "nav-item"} onClick={() => { setView("library"); setMobileDrawerOpen(false); }}>
             <span className="nav-icon">▤</span> Document library
             <span className="nav-count">{documents.length}</span>
           </button>
@@ -541,7 +545,7 @@ export default function WorkspaceClient() {
           {conversations.length === 0
             ? <p className="sidebar-empty">Your conversations will appear here.</p>
             : conversations.slice().reverse().map((chat) => (
-              <button key={chat.id} className={conversationId === chat.id ? "conversation-item selected" : "conversation-item"} onClick={() => { setConversationId(chat.id); setPendingQuestion(null); setView("ask"); }}>
+              <button key={chat.id} className={conversationId === chat.id ? "conversation-item selected" : "conversation-item"} onClick={() => { setConversationId(chat.id); setPendingQuestion(null); setView("ask"); setMobileDrawerOpen(false); }}>
                 <span className="conversation-dot" />
                 <span>Conversation · {shortDate(chat.created_at)}</span>
               </button>
@@ -557,6 +561,7 @@ export default function WorkspaceClient() {
       <main className="main-panel">
         <header className="topbar">
           <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{workspace?.name ?? "Getting started"}</strong></div>
+          <button className="button button-quiet header-icon-button mobile-hamburger" type="button" onClick={() => setMobileDrawerOpen(true)} aria-label="Open navigation" title="Open navigation">☰</button>
           <div className="mobile-workspace-picker">
             <details className="workspace-menu">
               <summary aria-label="Choose workspace" aria-haspopup="listbox">
@@ -593,13 +598,12 @@ export default function WorkspaceClient() {
           <div className="topbar-actions">
             {workspace && <span className="connection-pill"><span /> API connected</span>}
             {workspace && (
-              <button className="button button-quiet header-icon-button" onClick={() => void refreshWorkspace()} disabled={refreshingWorkspace} aria-label="Refresh workspace" title="Refresh workspace">
+              <button className="button button-quiet header-icon-button desktop-refresh" onClick={() => void refreshWorkspace()} disabled={refreshingWorkspace} aria-label="Refresh workspace" title="Refresh workspace">
                 {refreshingWorkspace ? "…" : "↻"}<span className="header-action-label">Refresh</span>
               </button>
             )}
-            <button className="button button-quiet header-icon-button" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace"><span aria-hidden="true">＋</span><span className="header-action-label">New workspace</span></button>
-            {view === "ask" && <button className="button button-quiet header-icon-button mobile-new-chat" onClick={() => void createConversation()} aria-label="New chat" title="New chat">✎</button>}
-            {view === "ask" && <button className="button button-quiet header-icon-button mobile-library" onClick={() => setView("library")} aria-label="Document library" title="Document library">▤</button>}
+            <button className="button button-quiet header-icon-button desktop-new-workspace" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace"><span aria-hidden="true">＋</span><span className="header-action-label">New workspace</span></button>
+            {view === "ask" && <button className="button button-primary header-icon-button mobile-new-chat" onClick={() => { void createConversation(); setMobileDrawerOpen(false); }} aria-label="New chat" title="New chat">＋</button>}
             {view === "library" && <button className="button button-quiet header-icon-button mobile-ask" onClick={() => setView("ask")} aria-label="Back to chat" title="Back to chat">←</button>}
           </div>
         </header>
@@ -722,7 +726,16 @@ export default function WorkspaceClient() {
               </div>
               <button onClick={() => setView("library")}>Manage library <span>↗</span></button>
             </div>
-            <div className="messages-area">
+            <div
+              className="messages-area"
+              onTouchStart={(event) => { pullStartY.current = event.touches[0]?.clientY ?? null; }}
+              onTouchEnd={(event) => {
+                const startY = pullStartY.current;
+                pullStartY.current = null;
+                const endY = event.changedTouches[0]?.clientY;
+                if (startY !== null && endY !== undefined && endY - startY > 75 && event.currentTarget.scrollTop <= 0) void refreshWorkspace();
+              }}
+            >
               {messages.length === 0 && !pendingQuestion ? (
                 <div className="chat-empty">
                   <div className="empty-orbit">✳</div>
