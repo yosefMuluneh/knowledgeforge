@@ -18,16 +18,21 @@ async function forward(request: Request, context: RouteContext) {
       headers,
       body,
       cache: "no-store",
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(300_000),
     });
     const responseHeaders = new Headers();
     const upstreamType = upstream.headers.get("content-type");
     if (upstreamType) responseHeaders.set("content-type", upstreamType);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
-  } catch {
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
     return Response.json(
-      { detail: "KnowledgeForge API is unavailable. Start the FastAPI server and try again." },
-      { status: 502 },
+      {
+        detail: timedOut
+          ? "The KnowledgeForge API did not finish this request within 5 minutes. Check the FastAPI and Ollama logs; model inference may be stalled or too slow."
+          : "KnowledgeForge API is unavailable. Confirm that FastAPI is running at the configured API URL.",
+      },
+      { status: timedOut ? 504 : 502 },
     );
   }
 }
