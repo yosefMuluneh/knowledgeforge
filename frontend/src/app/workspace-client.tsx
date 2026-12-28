@@ -176,6 +176,7 @@ export default function WorkspaceClient() {
   const [workspaceModalOpen, setWorkspaceModalOpen] = useState(false);
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [trackedUploadId, setTrackedUploadId] = useState("");
   const [sending, setSending] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState<{ query: string; status: "searching" | "failed"; error?: string } | null>(null);
   const [busySource, setBusySource] = useState("");
@@ -197,6 +198,7 @@ export default function WorkspaceClient() {
   );
   const readyCount = documents.filter((item) => item.status === "completed").length;
   const activeCount = documents.filter((item) => item.status === "pending" || item.status === "processing").length;
+  const trackedUpload = documents.find((item) => item.id === trackedUploadId) ?? null;
 
   const workspaceLoadRequest = useRef(0);
 
@@ -311,12 +313,18 @@ export default function WorkspaceClient() {
         inFlight = false;
       }
     }
-    const timer = window.setInterval(() => { void refreshDocuments(); }, 5000);
+    const timer = window.setInterval(() => { void refreshDocuments(); }, 3000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
   }, [workspaceId, activeCount]);
+
+  useEffect(() => {
+    if (!trackedUpload || trackedUpload.status === "completed" || trackedUpload.status === "failed") {
+      if (trackedUploadId) setTrackedUploadId("");
+    }
+  }, [trackedUpload, trackedUploadId]);
 
   const loadMessages = useCallback(async (id: string, chatId: string) => {
     if (!id || !chatId) { setMessages([]); return; }
@@ -431,11 +439,13 @@ export default function WorkspaceClient() {
     setUploading(true);
     setError("");
     try {
-      await api<DocumentItem>(
+      const uploaded = await api<DocumentItem>(
         `/workspaces/${workspaceId}/documents?filename=${encodeURIComponent(file.name)}`,
         { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file },
       );
-      await loadWorkspaceData(workspaceId);
+      setDocuments((items) => [...items.filter((item) => item.id !== uploaded.id), uploaded]);
+      setTrackedUploadId(uploaded.id);
+      setView("ask");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -606,7 +616,7 @@ export default function WorkspaceClient() {
                     </button>
                     <div className="conversation-actions">
                       <button type="button" aria-label={`Rename ${chat.title || "conversation"}`} title="Rename chat" onClick={() => { setEditingConversationId(chat.id); setConversationTitleDraft(chat.title || ""); }}>✎</button>
-                      <button type="button" className="conversation-delete" aria-label={`Delete ${chat.title || "conversation"}`} title="Delete chat" onClick={() => setConversationToDelete(chat)}>
+                      <button type="button" className="conversation-delete" aria-label={`Delete ${chat.title || "conversation"}`} title="Delete chat" onClick={() => { setMobileDrawerOpen(false); setConversationToDelete(chat); }}>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 3v7m4-7v7" /></svg>
                       </button>
                     </div>
@@ -659,7 +669,31 @@ export default function WorkspaceClient() {
               )}
             </details>
           </div>
+          {view === "ask" && workspace && (
+            <div className="desktop-source-controls">
+              <span className="desktop-source-count">{readyCount} ready {readyCount === 1 ? "source document" : "source documents"}</span>
+              <details className="source-menu">
+                <summary aria-label="Choose which document to ask" aria-haspopup="listbox" aria-disabled={readyCount === 0 || sending}>
+                  <span>{selectedDocument?.filename ?? "All ready documents"}</span>
+                  <span className="workspace-menu-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                {readyCount > 0 && (
+                  <div className="workspace-menu-options" role="listbox" aria-label="Document sources">
+                    <button type="button" role="option" aria-selected={!selectedDocumentId} className={!selectedDocumentId ? "workspace-menu-option selected" : "workspace-menu-option"} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setSelectedDocumentId(""); }} disabled={sending}>
+                      <span>All ready documents</span>{!selectedDocumentId && <span aria-hidden="true">✓</span>}
+                    </button>
+                    {documents.filter((item) => item.status === "completed").map((item) => (
+                      <button type="button" role="option" aria-selected={selectedDocumentId === item.id} className={selectedDocumentId === item.id ? "workspace-menu-option selected" : "workspace-menu-option"} key={item.id} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setSelectedDocumentId(item.id); }} disabled={sending}>
+                        <span>{item.filename}</span>{selectedDocumentId === item.id && <span aria-hidden="true">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </details>
+            </div>
+          )}
           <div className="topbar-actions">
+            {view === "ask" && <button className="button button-quiet header-icon-button desktop-new-chat-button" onClick={() => void createConversation()} disabled={!workspace} aria-label="New chat" title="New chat">＋<span className="header-action-label">New chat</span></button>}
             {workspace && <span className="connection-pill"><span /> API connected</span>}
             {workspace && (
               <button className="button button-quiet header-icon-button desktop-refresh" onClick={() => void refreshWorkspace()} disabled={refreshingWorkspace} aria-label="Refresh workspace" title="Refresh workspace">
@@ -674,6 +708,7 @@ export default function WorkspaceClient() {
           </div>
         </header>
 
+        <input ref={fileInput} className="visually-hidden" type="file" accept="application/pdf,.pdf" onChange={(event) => void uploadDocument(event.target.files?.[0])} />
         {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss error">×</button></div>}
 
         {!workspace ? (
@@ -705,7 +740,6 @@ export default function WorkspaceClient() {
               <div><p className="eyebrow">YOUR KNOWLEDGE BASE</p><h1>Document library</h1><p>Manage the source material behind your answers.</p></div>
               <button className="button button-primary" onClick={() => fileInput.current?.click()} disabled={uploading}>＋ {uploading ? "Uploading…" : "Upload PDF"}</button>
             </div>
-            <input ref={fileInput} className="visually-hidden" type="file" accept="application/pdf,.pdf" onChange={(event) => void uploadDocument(event.target.files?.[0])} />
             <div className="stats-row">
               <div className="stat-card"><span>ALL DOCUMENTS</span><strong>{documents.length}</strong></div>
               <div className="stat-card"><span>READY TO SEARCH</span><strong>{readyCount}</strong></div>
@@ -770,7 +804,6 @@ export default function WorkspaceClient() {
           <section className="chat-view">
             <div className="chat-heading">
               <div><p className="eyebrow">EVIDENCE-GROUNDED AI</p><h1>Ask your knowledge.</h1><p>Answers are generated from your uploaded documents, with page-level sources.</p></div>
-              <button className="button button-quiet" onClick={() => void createConversation()}>＋ New chat</button>
             </div>
             <div className="chat-context">
               <span className="context-icon">▤</span>
@@ -874,9 +907,20 @@ export default function WorkspaceClient() {
                 </div>
               )}
             </div>
+            {trackedUpload && (
+              <div className={trackedUpload.status === "failed" ? "upload-progress upload-progress-failed" : "upload-progress"} role="status">
+                <span className="upload-progress-indicator" aria-hidden="true">{trackedUpload.status === "completed" ? "✓" : trackedUpload.status === "failed" ? "!" : ""}</span>
+                <span><strong>{trackedUpload.status === "completed" ? "Document ready" : trackedUpload.status === "failed" ? "Processing failed" : "Preparing your document"}</strong><small>{trackedUpload.filename}{trackedUpload.status === "failed" && trackedUpload.error_message ? ` · ${trackedUpload.error_message}` : trackedUpload.status !== "completed" ? " · This may take a moment" : " · Ready to search"}</small></span>
+              </div>
+            )}
             <form className="composer" onSubmit={sendQuestion}>
-              <textarea ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your documents…" rows={2} maxLength={2000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-              <div className="composer-footer"><span>Answers are grounded in retrieved document passages.</span><button className="button button-primary send-button" disabled={!question.trim() || sending || readyCount === 0} aria-label={sending ? "Sending question" : "Send question"} title={sending ? "Sending…" : "Send question"}><span className="send-button-label">{sending ? "Thinking…" : "Ask KnowledgeForge"}</span><span className="send-button-icon" aria-hidden="true">↑</span></button></div>
+              <button className="composer-upload-button" type="button" onClick={() => fileInput.current?.click()} disabled={uploading || !workspaceId} aria-label={uploading ? "Uploading PDF" : "Upload PDF"} title={uploading ? "Uploading PDF…" : "Upload PDF"}>
+                {uploading ? <span className="upload-spinner" aria-hidden="true" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>}
+              </button>
+              <textarea ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={uploading ? "Uploading your PDF…" : "Ask a question about your documents…"} rows={2} maxLength={2000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+              <button className="button button-primary send-button" disabled={!question.trim() || sending || readyCount === 0} aria-label={sending ? "Sending question" : "Send question"} title={sending ? "Sending…" : "Send question"}>
+                {sending ? <span className="send-spinner" aria-hidden="true" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>}
+              </button>
             </form>
             {readyCount === 0 && <p className="composer-hint">Upload a PDF and wait for processing to finish before asking questions.</p>}
           </section>
