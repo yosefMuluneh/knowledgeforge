@@ -420,7 +420,12 @@ def ask_workspace(
 class ConversationResponse(BaseModel):
     id: UUID
     workspace_id: UUID
+    title: str | None
     created_at: datetime
+
+
+class ConversationUpdate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
 
 
 class MessageResponse(BaseModel):
@@ -478,6 +483,41 @@ def create_conversation(
     return conversation
 
 
+@router.patch(
+    "/workspaces/{workspace_id}/conversations/{conversation_id}",
+    response_model=ConversationResponse,
+)
+def update_conversation(
+    workspace_id: UUID,
+    conversation_id: UUID,
+    payload: ConversationUpdate,
+    session: SessionDep,
+) -> Conversation:
+    conversation = require_conversation(session, workspace_id, conversation_id, lock=True)
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Conversation title cannot be blank")
+    conversation.title = title
+    session.commit()
+    return conversation
+
+
+@router.delete(
+    "/workspaces/{workspace_id}/conversations/{conversation_id}",
+    status_code=204,
+    response_class=Response,
+)
+def delete_conversation(
+    workspace_id: UUID,
+    conversation_id: UUID,
+    session: SessionDep,
+) -> Response:
+    conversation = require_conversation(session, workspace_id, conversation_id, lock=True)
+    session.delete(conversation)
+    session.commit()
+    return Response(status_code=204)
+
+
 @router.get(
     "/workspaces/{workspace_id}/conversations",
     response_model=list[ConversationResponse],
@@ -530,7 +570,7 @@ def ask_conversation(
     provider: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],
     llm: Annotated[LLMProvider, Depends(get_llm_provider)],
 ) -> ConversationAskResponse:
-    require_conversation(session, workspace_id, conversation_id)
+    conversation = require_conversation(session, workspace_id, conversation_id)
 
     result = ask_workspace(workspace_id, payload, session, provider, llm)
 
@@ -561,6 +601,9 @@ def ask_conversation(
         abstained=result.abstained,
         citations=[citation.model_dump(mode="json") for citation in result.citations],
     )
+
+    if conversation.title is None:
+        conversation.title = payload.query.strip()[:120]
 
     session.add_all([user_message, assistant_message])
     session.flush()
