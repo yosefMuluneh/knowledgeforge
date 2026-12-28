@@ -23,11 +23,13 @@ class OpenAICompatibleLLM:
         api_key: str,
         model: str,
         timeout: float = 60.0,
+        request_options: dict[str, object] | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.timeout = timeout
+        self.request_options = request_options or {}
 
     @property
     def model_id(self) -> str:
@@ -50,6 +52,7 @@ class OpenAICompatibleLLM:
                     ],
                     "temperature": 0,
                     "stream": False,
+                    **self.request_options,
                 }
             ).encode(),
             headers={
@@ -123,5 +126,10 @@ def get_llm_provider() -> LLMProvider:
         api_key=groq_api_key,
         model=settings.groq_model,
         timeout=settings.groq_timeout,
+        request_options={
+            "max_completion_tokens": settings.groq_max_completion_tokens,
+            "reasoning_effort": settings.groq_reasoning_effort,
+            "include_reasoning": False,
+        },
     )
     return FallbackLLM(local, remote)
