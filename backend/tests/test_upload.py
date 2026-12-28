@@ -76,3 +76,43 @@ def test_invalid_upload(
         headers={"content-type": content_type},
     )
     assert response.status_code == status
+
+
+
+def test_delete_document_removes_record_and_original_file(
+    upload_client: TestClient, tmp_path: Path
+) -> None:
+    workspace = upload_client.post("/workspaces", json={"name": "Cleanup"})
+    workspace_id = workspace.json()["id"]
+    uploaded = upload_client.post(
+        f"/workspaces/{workspace_id}/documents",
+        params={"filename": "remove-me.pdf"},
+        content=b"%PDF-1.7\\nexample",
+        headers={"content-type": "application/pdf"},
+    )
+    assert uploaded.status_code == 201
+    document_id = uploaded.json()["id"]
+    assert len(list(tmp_path.rglob("*.pdf"))) == 1
+
+    deleted = upload_client.delete(f"/workspaces/{workspace_id}/documents/{document_id}")
+
+    assert deleted.status_code == 204
+    assert upload_client.get(f"/workspaces/{workspace_id}/documents").json() == []
+    assert list(tmp_path.rglob("*.pdf")) == []
+
+
+def test_delete_document_rejects_wrong_workspace(upload_client: TestClient) -> None:
+    first = upload_client.post("/workspaces", json={"name": "First"}).json()
+    second = upload_client.post("/workspaces", json={"name": "Second"}).json()
+    uploaded = upload_client.post(
+        f"/workspaces/{first['id']}/documents",
+        params={"filename": "private.pdf"},
+        content=b"%PDF-1.7\\nexample",
+        headers={"content-type": "application/pdf"},
+    ).json()
+
+    response = upload_client.delete(
+        f"/workspaces/{second['id']}/documents/{uploaded['id']}"
+    )
+
+    assert response.status_code == 404
