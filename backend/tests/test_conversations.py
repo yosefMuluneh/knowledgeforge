@@ -325,9 +325,7 @@ def test_delete_conversation(conversation_client):
     conversation = Mock()
     session.scalar.return_value = conversation
 
-    response = client.delete(
-        f"/workspaces/{workspace_id}/conversations/{conversation_id}"
-    )
+    response = client.delete(f"/workspaces/{workspace_id}/conversations/{conversation_id}")
 
     assert response.status_code == 204
     session.delete.assert_called_once_with(conversation)
@@ -338,9 +336,7 @@ def test_delete_unknown_conversation(conversation_client):
     client, session, _, _ = conversation_client
     session.scalar.return_value = None
 
-    response = client.delete(
-        f"/workspaces/{uuid4()}/conversations/{uuid4()}"
-    )
+    response = client.delete(f"/workspaces/{uuid4()}/conversations/{uuid4()}")
 
     assert response.status_code == 404
     session.delete.assert_not_called()
@@ -354,6 +350,7 @@ def test_first_question_sets_conversation_title(conversation_client):
     session.scalar.side_effect = [conversation, Mock(), 0]
     saved = []
     session.add_all.side_effect = lambda messages: saved.extend(messages)
+
     def assign_message_ids():
         for message in saved:
             message.id = uuid4()
