@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
@@ -27,6 +28,7 @@ from app.reranking import TEIReranker
 from app.retrieval import search_chunks
 from app.storage import DocumentStorage, LocalDocumentStorage
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -287,11 +289,13 @@ def ask_workspace(
             hits = hybrid_search(session, workspace_id, query, payload.limit, provider, reranker)
         sources = build_sources(hits)
     except Exception as exc:
+        logger.exception("Retrieval failed for workspace %s", workspace_id)
         raise HTTPException(status_code=503, detail="Retrieval unavailable") from exc
 
     try:
         result = generate_answer(query, sources, llm)
     except Exception as exc:
+        logger.exception("Answer generation failed for workspace %s", workspace_id)
         raise HTTPException(status_code=503, detail="Answer generation unavailable") from exc
 
     return AskResponse(
