@@ -178,6 +178,42 @@ def get_document(workspace_id: UUID, document_id: UUID, session: SessionDep) -> 
     )
 
 
+@router.get("/workspaces/{workspace_id}/documents/{document_id}/file")
+def open_document_file(
+    workspace_id: UUID,
+    document_id: UUID,
+    session: SessionDep,
+    storage: StorageDep,
+) -> Response:
+    document = session.scalar(
+        select(Document).where(
+            Document.id == document_id,
+            Document.workspace_id == workspace_id,
+        )
+    )
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if document.status != "completed":
+        raise HTTPException(status_code=409, detail="Document is not ready to open")
+
+    try:
+        content = storage.read(document.storage_key)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Original PDF file not found") from exc
+
+    from urllib.parse import quote
+
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(document.filename)}",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.delete(
     "/workspaces/{workspace_id}/documents/{document_id}",
     status_code=204,
