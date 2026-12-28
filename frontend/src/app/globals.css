@@ -1040,3 +1040,19 @@ h1, h2, p { margin-top: 0; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+@media (max-width: 650px) {
+  .topbar-actions .mobile-new-chat {
+    padding: 0;
+    line-height: 0;
+  }
+  .mobile-new-chat svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
