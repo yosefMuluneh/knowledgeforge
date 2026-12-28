@@ -71,6 +71,7 @@ def test_lexical_and_hybrid_workspace_scope():
                     return chunk.id
 
                 good = add(a, "Zephyr invoice ZX900")
+                selected = add(a, "Zephyr invoice ZX900")
                 add(b, "Zephyr invoice ZX900")
                 add(a, "Zephyr invoice ZX900", "failed")
                 other = add(a, "Unrelated material")
@@ -79,5 +80,9 @@ def test_lexical_and_hybrid_workspace_scope():
                 hits = hybrid_search(session, a.id, "Zephyr", 5, Provider())
                 assert {r["id"] for r in hits} == {good, other}
                 assert hits[0]["id"] == good
+                scoped = hybrid_search(
+                    session, a.id, "Zephyr", 5, Provider(), document_id=session.get(DocumentChunk, selected).document_id
+                )
+                assert {row["id"] for row in scoped} == {selected}
         finally:
             tx.rollback()
