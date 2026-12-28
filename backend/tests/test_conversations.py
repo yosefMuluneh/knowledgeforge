@@ -285,7 +285,14 @@ def test_message_history_returns_ordered_citations(conversation_client):
 def test_rename_conversation(conversation_client):
     client, session, _, _ = conversation_client
     workspace_id, conversation_id = uuid4(), uuid4()
-    conversation = Mock(id=conversation_id, workspace_id=workspace_id, title="Old title")
+    from datetime import UTC, datetime
+
+    conversation = Mock(
+        id=conversation_id,
+        workspace_id=workspace_id,
+        title="Old title",
+        created_at=datetime.now(UTC),
+    )
     session.scalar.return_value = conversation
 
     response = client.patch(
@@ -338,3 +345,25 @@ def test_delete_unknown_conversation(conversation_client):
     assert response.status_code == 404
     session.delete.assert_not_called()
     session.commit.assert_not_called()
+
+
+def test_first_question_sets_conversation_title(conversation_client):
+    client, session, _, _ = conversation_client
+    workspace_id, conversation_id = uuid4(), uuid4()
+    conversation = Mock(title=None)
+    session.scalar.side_effect = [conversation, Mock(), 0]
+    saved = []
+    session.add_all.side_effect = lambda messages: saved.extend(messages)
+    session.flush.side_effect = lambda: [
+        setattr(message, "id", uuid4()) for message in saved
+    ]
+
+    result = AskResponse(answer="Grounded answer.", abstained=False, citations=[])
+    with patch("app.routes.ask_workspace", return_value=result):
+        response = client.post(
+            f"/workspaces/{workspace_id}/conversations/{conversation_id}/ask",
+            json={"query": "  Summarize the quarterly revenue trends  "},
+        )
+
+    assert response.status_code == 200
+    assert conversation.title == "Summarize the quarterly revenue trends"
