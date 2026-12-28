@@ -557,14 +557,49 @@ export default function WorkspaceClient() {
       <main className="main-panel">
         <header className="topbar">
           <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{workspace?.name ?? "Getting started"}</strong></div>
+          <div className="mobile-workspace-picker">
+            <details className="workspace-menu">
+              <summary aria-label="Choose workspace" aria-haspopup="listbox">
+                <span>{workspace?.name ?? "No workspace"}</span>
+                <span className="workspace-menu-chevron" aria-hidden="true">⌄</span>
+              </summary>
+              {workspaces.length > 0 && (
+                <div className="workspace-menu-options" role="listbox" aria-label="Workspaces">
+                  {workspaces.map((item) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={workspaceId === item.id}
+                      className={workspaceId === item.id ? "workspace-menu-option selected" : "workspace-menu-option"}
+                      key={item.id}
+                      onClick={(event) => {
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                        if (item.id === workspaceId) return;
+                        setWorkspaceId(item.id);
+                        setSelectedDocumentId("");
+                        setPendingQuestion(null);
+                        setSource(null);
+                        void loadWorkspaceData(item.id);
+                      }}
+                    >
+                      <span>{item.name}</span>
+                      {workspaceId === item.id && <span aria-hidden="true">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </details>
+          </div>
           <div className="topbar-actions">
             {workspace && <span className="connection-pill"><span /> API connected</span>}
             {workspace && (
-              <button className="button button-quiet" onClick={() => void refreshWorkspace()} disabled={refreshingWorkspace}>
-                {refreshingWorkspace ? "Refreshing…" : "↻ Refresh"}
+              <button className="button button-quiet header-icon-button" onClick={() => void refreshWorkspace()} disabled={refreshingWorkspace} aria-label="Refresh workspace" title="Refresh workspace">
+                {refreshingWorkspace ? "…" : "↻"}
               </button>
             )}
-            <button className="button button-quiet" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }}>＋ New workspace</button>
+            <button className="button button-quiet header-icon-button" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace">＋</button>
+            {view === "ask" && <button className="button button-quiet header-icon-button mobile-new-chat" onClick={() => void createConversation()} aria-label="New chat" title="New chat">✎</button>}
+            {view === "ask" && <button className="button button-quiet header-icon-button mobile-library" onClick={() => setView("library")} aria-label="Document library" title="Document library">▤</button>}
           </div>
         </header>
 
@@ -663,20 +698,27 @@ export default function WorkspaceClient() {
                 <strong>{selectedDocument ? selectedDocument.filename : `${readyCount} ready source ${readyCount === 1 ? "document" : "documents"}`}</strong>
                 <small>{selectedDocument ? "Only this PDF will be searched" : `All ready PDFs · ${activeCount} processing`}</small>
               </div>
-              <label className="source-filter">
+              <div className="source-filter">
                 <span>ASK FROM</span>
-                <select
-                  aria-label="Choose which document to ask"
-                  value={selectedDocumentId}
-                  onChange={(event) => setSelectedDocumentId(event.target.value)}
-                  disabled={readyCount === 0 || sending}
-                >
-                  <option value="">All ready documents</option>
-                  {documents.filter((item) => item.status === "completed").map((item) => (
-                    <option value={item.id} key={item.id}>{item.filename}</option>
-                  ))}
-                </select>
-              </label>
+                <details className="source-menu">
+                  <summary aria-label="Choose which document to ask" aria-haspopup="listbox" aria-disabled={readyCount === 0 || sending}>
+                    <span>{selectedDocument?.filename ?? "All ready documents"}</span>
+                    <span className="workspace-menu-chevron" aria-hidden="true">⌄</span>
+                  </summary>
+                  {readyCount > 0 && (
+                    <div className="workspace-menu-options" role="listbox" aria-label="Document sources">
+                      <button type="button" role="option" aria-selected={!selectedDocumentId} className={!selectedDocumentId ? "workspace-menu-option selected" : "workspace-menu-option"} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setSelectedDocumentId(""); }} disabled={sending}>
+                        <span>All ready documents</span>{!selectedDocumentId && <span aria-hidden="true">✓</span>}
+                      </button>
+                      {documents.filter((item) => item.status === "completed").map((item) => (
+                        <button type="button" role="option" aria-selected={selectedDocumentId === item.id} className={selectedDocumentId === item.id ? "workspace-menu-option selected" : "workspace-menu-option"} key={item.id} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setSelectedDocumentId(item.id); }} disabled={sending}>
+                          <span>{item.filename}</span>{selectedDocumentId === item.id && <span aria-hidden="true">✓</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </details>
+              </div>
               <button onClick={() => setView("library")}>Manage library <span>↗</span></button>
             </div>
             <div className="messages-area">
@@ -745,7 +787,7 @@ export default function WorkspaceClient() {
             </div>
             <form className="composer" onSubmit={sendQuestion}>
               <textarea ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your documents…" rows={2} maxLength={2000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-              <div className="composer-footer"><span>Answers are grounded in retrieved document passages.</span><button className="button button-primary send-button" disabled={!question.trim() || sending || readyCount === 0}>{sending ? "Thinking…" : "Ask KnowledgeForge"} <span>↗</span></button></div>
+              <div className="composer-footer"><span>Answers are grounded in retrieved document passages.</span><button className="button button-primary send-button" disabled={!question.trim() || sending || readyCount === 0} aria-label={sending ? "Sending question" : "Send question"} title={sending ? "Sending…" : "Send question"}><span className="send-button-label">{sending ? "Thinking…" : "Ask KnowledgeForge"}</span><span className="send-button-icon" aria-hidden="true">↑</span></button></div>
             </form>
             {readyCount === 0 && <p className="composer-hint">Upload a PDF and wait for processing to finish before asking questions.</p>}
           </section>
