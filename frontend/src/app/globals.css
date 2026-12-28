@@ -1309,11 +1309,10 @@ h1, h2, p { margin-top: 0; }
 }
 .messages-area.scrollbar-active::-webkit-scrollbar-thumb,
 .content-view.scrollbar-active::-webkit-scrollbar-thumb,
-.sidebar.mobile-drawer-open.scrollbar-active::-webkit-scrollbar-thumb,
-.conversation-list:hover::-webkit-scrollbar-thumb,
-.messages-area:hover::-webkit-scrollbar-thumb,
-.content-view:hover::-webkit-scrollbar-thumb,
-.sidebar.mobile-drawer-open:hover::-webkit-scrollbar-thumb {
+.sidebar.mobile-drawer-open.scrollbar-active::-webkit-scrollbar-thumb {
+  background: rgba(139,160,174,.48);
+}
+.conversation-list:hover::-webkit-scrollbar-thumb {
   background: rgba(139,160,174,.48);
 }
 .messages-area.scrollbar-active::-webkit-scrollbar-thumb:hover,
