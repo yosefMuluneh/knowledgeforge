@@ -433,7 +433,7 @@ export default function WorkspaceClient() {
 
         <div className="workspace-switcher">
           <label htmlFor="workspace-select">WORKSPACE</label>
-          <select id="workspace-select" value={workspaceId} onChange={(event) => { setWorkspaceId(event.target.value); setPendingQuestion(null); }}>
+          <select id="workspace-select" value={workspaceId} onChange={(event) => { setWorkspaceId(event.target.value); setSelectedDocumentId(""); setPendingQuestion(null); }}>
             {workspaces.length === 0 && <option value="">No workspaces yet</option>}
             {workspaces.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
           </select>
