@@ -79,6 +79,50 @@ def test_invalid_upload(
     assert response.status_code == status
 
 
+def test_open_document_pdf_returns_inline_file(
+    upload_client: TestClient, tmp_path: Path
+) -> None:
+    workspace = upload_client.post("/workspaces", json={"name": "Reader"}).json()
+    uploaded = upload_client.post(
+        f"/workspaces/{workspace['id']}/documents",
+        params={"filename": "research report.pdf"},
+        content=b"%PDF-1.7\\nexample",
+        headers={"content-type": "application/pdf"},
+    ).json()
+    session = app.dependency_overrides[get_session]()
+    document = session.get(Document, uploaded["id"])
+    assert document is not None
+    document.status = "completed"
+    session.commit()
+
+    response = upload_client.get(
+        f"/workspaces/{workspace['id']}/documents/{uploaded['id']}/file"
+    )
+
+    assert response.status_code == 200
+    assert response.content == b"%PDF-1.7\\nexample"
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"].startswith("inline;")
+    assert response.headers["cache-control"] == "private, no-store"
+
+
+def test_open_document_pdf_rejects_wrong_workspace(upload_client: TestClient) -> None:
+    workspace = upload_client.post("/workspaces", json={"name": "Private"}).json()
+    other = upload_client.post("/workspaces", json={"name": "Other"}).json()
+    uploaded = upload_client.post(
+        f"/workspaces/{workspace['id']}/documents",
+        params={"filename": "private.pdf"},
+        content=b"%PDF-1.7\\nexample",
+        headers={"content-type": "application/pdf"},
+    ).json()
+
+    response = upload_client.get(
+        f"/workspaces/{other['id']}/documents/{uploaded['id']}/file"
+    )
+
+    assert response.status_code == 404
+
+
 def test_delete_document_removes_record_and_original_file(
     upload_client: TestClient, tmp_path: Path
 ) -> None:
