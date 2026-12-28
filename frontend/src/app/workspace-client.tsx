@@ -603,7 +603,7 @@ export default function WorkspaceClient() {
               </button>
             )}
             <button className="button button-quiet header-icon-button desktop-new-workspace" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace"><span aria-hidden="true">＋</span><span className="header-action-label">New workspace</span></button>
-            {view === "ask" && <button className="button button-primary header-icon-button mobile-new-chat" onClick={() => { void createConversation(); setMobileDrawerOpen(false); }} aria-label="New chat" title="New chat">＋</button>}
+            <button className="button button-primary header-icon-button mobile-new-chat" onClick={() => { void createConversation(); setMobileDrawerOpen(false); }} aria-label="New chat" title="New chat">＋</button>
             {view === "library" && <button className="button button-quiet header-icon-button mobile-ask" onClick={() => setView("ask")} aria-label="Back to chat" title="Back to chat">←</button>}
           </div>
         </header>
@@ -625,7 +625,16 @@ export default function WorkspaceClient() {
             </form>
           </section>
         ) : view === "library" ? (
-          <section className="content-view">
+          <section
+            className="content-view"
+            onTouchStart={(event) => { pullStartY.current = event.touches[0]?.clientY ?? null; }}
+            onTouchEnd={(event) => {
+              const startY = pullStartY.current;
+              pullStartY.current = null;
+              const endY = event.changedTouches[0]?.clientY;
+              if (startY !== null && endY !== undefined && endY - startY > 75 && event.currentTarget.scrollTop <= 0) void refreshWorkspace();
+            }}
+          >
             <div className="page-heading">
               <div><p className="eyebrow">YOUR KNOWLEDGE BASE</p><h1>Document library</h1><p>Manage the source material behind your answers.</p></div>
               <button className="button button-primary" onClick={() => fileInput.current?.click()} disabled={uploading}>＋ {uploading ? "Uploading…" : "Upload PDF"}</button>
