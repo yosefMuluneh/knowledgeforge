@@ -58,7 +58,7 @@ def generate_answer(
         if answer.strip() == "INSUFFICIENT_EVIDENCE":
             return GroundedAnswer(ABSTENTION, True, [])
 
-        cited_ids = list(dict.fromkeys(re.findall(r"\\[(S\\d+)\\]", answer)))
+        cited_ids = list(dict.fromkeys(re.findall(r"\[(S\d+)\]", answer)))
         if cited_ids and all(source_id in source_map for source_id in cited_ids):
             return GroundedAnswer(
                 answer=answer,
