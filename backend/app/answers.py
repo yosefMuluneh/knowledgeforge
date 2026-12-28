@@ -71,8 +71,8 @@ def generate_answer(
         retry_instruction = (
             ""
             if attempt == 0
-            else "\nYour previous answer could not be verified because it did not "
-            "contain a recognized citation. Generate the answer again from the evidence. "
+            else "\nYour previous answer could not be verified because it did not contain valid citations "
+            "using the allowed source IDs. Generate the answer again from the evidence. "
             "Do not return uncited prose: put at least one exact allowed citation "
             "such as [S1] or 【S1】 at the end of every factual paragraph. "
             "Do not use any source ID outside the allowed list."
