@@ -604,7 +604,9 @@ export default function WorkspaceClient() {
                     </button>
                     <div className="conversation-actions">
                       <button type="button" aria-label={`Rename ${chat.title || "conversation"}`} title="Rename chat" onClick={() => { setEditingConversationId(chat.id); setConversationTitleDraft(chat.title || ""); }}>✎</button>
-                      <button type="button" className="conversation-delete" aria-label={`Delete ${chat.title || "conversation"}`} title="Delete chat" onClick={() => setConversationToDelete(chat)}>⌫</button>
+                      <button type="button" className="conversation-delete" aria-label={`Delete ${chat.title || "conversation"}`} title="Delete chat" onClick={() => setConversationToDelete(chat)}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 3v7m4-7v7" /></svg>
+                      </button>
                     </div>
                   </>
                 )}
