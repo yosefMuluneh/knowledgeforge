@@ -71,6 +71,8 @@ Branch: `feature/knowledge-workspace`
 
 - [ ] Workspace creation and switching
 - [ ] Document library and PDF upload
+- [ ] Safe document deletion with original-file and indexed-chunk cleanup
+- [ ] Per-document retrieval and chat source filtering
 - [ ] Processing status and failure states
 - [ ] Persistent chat and conversation navigation
 - [ ] Citation viewer with retrieved source passages
