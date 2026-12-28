@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -65,6 +65,18 @@ def get_storage() -> DocumentStorage:
 
 SessionDep = Annotated[Session, Depends(get_session)]
 StorageDep = Annotated[DocumentStorage, Depends(get_storage)]
+
+
+def validate_document_filter(
+    session: Session, workspace_id: UUID, document_id: UUID | None
+) -> None:
+    if document_id is None:
+        return
+    document = session.get(Document, document_id)
+    if document is None or document.workspace_id != workspace_id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if document.status != "completed":
+        raise HTTPException(status_code=409, detail="Document is not ready for questions")
 
 
 @router.get("/workspaces", response_model=list[WorkspaceResponse])
@@ -166,9 +178,44 @@ def get_document(workspace_id: UUID, document_id: UUID, session: SessionDep) -> 
     )
 
 
+@router.delete(
+    "/workspaces/{workspace_id}/documents/{document_id}",
+    status_code=204,
+    response_class=Response,
+)
+def delete_document(
+    workspace_id: UUID,
+    document_id: UUID,
+    session: SessionDep,
+    storage: StorageDep,
+) -> Response:
+    document = session.scalar(
+        select(Document)
+        .where(Document.id == document_id, Document.workspace_id == workspace_id)
+        .with_for_update()
+    )
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if document.status == "processing":
+        raise HTTPException(
+            status_code=409,
+            detail="This document is being processed. Try deleting it again when processing finishes.",
+        )
+
+    storage_key = document.storage_key
+    session.delete(document)
+    session.commit()
+    try:
+        storage.delete(storage_key)
+    except Exception:
+        logger.exception("Could not remove original file for deleted document %s", document_id)
+    return Response(status_code=204)
+
+
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=5, ge=1, le=50)
+    document_id: UUID | None = None
 
 
 class SearchHit(BaseModel):
@@ -190,13 +237,16 @@ def semantic_search(
 ) -> list[SearchHit]:
     if session.get(Workspace, workspace_id) is None:
         raise HTTPException(status_code=404, detail="Workspace not found")
+    validate_document_filter(session, workspace_id, payload.document_id)
     query = payload.query.strip()
     if not query:
         raise HTTPException(status_code=422, detail="Query cannot be blank")
     try:
         return [
             SearchHit(**row)
-            for row in search_chunks(session, workspace_id, query, payload.limit, provider)
+            for row in search_chunks(
+                session, workspace_id, query, payload.limit, provider, payload.document_id
+            )
         ]
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Embedding search unavailable") from exc
@@ -229,6 +279,7 @@ def search_hybrid(
 ) -> list[HybridHit]:
     if session.get(Workspace, workspace_id) is None:
         raise HTTPException(status_code=404, detail="Workspace not found")
+    validate_document_filter(session, workspace_id, payload.document_id)
     query = payload.query.strip()
     if not query:
         raise HTTPException(status_code=422, detail="Query cannot be blank")
@@ -238,10 +289,14 @@ def search_hybrid(
         )
     try:
         if payload.mode == "lexical":
-            rows = lexical_search(session, workspace_id, query, payload.limit)
+            rows = lexical_search(
+                session, workspace_id, query, payload.limit, payload.document_id
+            )
         else:
             reranker = TEIReranker(settings.reranker_base_url) if payload.rerank else None
-            rows = hybrid_search(session, workspace_id, query, payload.limit, provider, reranker)
+            rows = hybrid_search(
+                session, workspace_id, query, payload.limit, provider, reranker, payload.document_id
+            )
         return [HybridHit(**row) for row in rows]
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Retrieval unavailable") from exc
@@ -271,6 +326,7 @@ def ask_workspace(
 ) -> AskResponse:
     if session.get(Workspace, workspace_id) is None:
         raise HTTPException(status_code=404, detail="Workspace not found")
+    validate_document_filter(session, workspace_id, payload.document_id)
 
     query = payload.query.strip()
     if not query:
@@ -283,10 +339,14 @@ def ask_workspace(
 
     try:
         if payload.mode == "lexical":
-            hits = lexical_search(session, workspace_id, query, payload.limit)
+            hits = lexical_search(
+                session, workspace_id, query, payload.limit, payload.document_id
+            )
         else:
             reranker = TEIReranker(settings.reranker_base_url) if payload.rerank else None
-            hits = hybrid_search(session, workspace_id, query, payload.limit, provider, reranker)
+            hits = hybrid_search(
+                session, workspace_id, query, payload.limit, provider, reranker, payload.document_id
+            )
         sources = build_sources(hits)
     except Exception as exc:
         logger.exception("Retrieval failed for workspace %s", workspace_id)
