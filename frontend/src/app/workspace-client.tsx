@@ -708,7 +708,7 @@ export default function WorkspaceClient() {
               </button>
             )}
             <button className="button button-quiet header-icon-button desktop-new-workspace" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace"><span aria-hidden="true">＋</span><span className="header-action-label">New workspace</span></button>
-            <button className="button button-quiet header-icon-button mobile-new-workspace" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace">＋</button>
+            <button className="button button-quiet header-icon-button mobile-new-workspace" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace">New</button>
             {view === "library" && <button className="button button-quiet header-icon-button mobile-ask" onClick={() => setView("ask")} aria-label="Back to chat" title="Back to chat">←</button>}
           </div>
         </header>
