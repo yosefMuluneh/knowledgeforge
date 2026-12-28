@@ -1239,3 +1239,116 @@ h1, h2, p { margin-top: 0; }
   .desktop-source-controls,
   .desktop-new-chat-button { display: none !important; }
 }
+
+
+/* ChatGPT-like compact controls beside the chat title and transient scrollbars. */
+.chat-heading {
+  align-items: center;
+  gap: 24px;
+}
+.chat-heading-copy { min-width: 0; }
+.chat-heading-tools {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  min-width: 0;
+}
+.chat-heading-tools .desktop-source-count {
+  color: #9eafbc;
+  font: 500 9px Manrope, sans-serif;
+  white-space: nowrap;
+}
+.desktop-heading-source-menu { width: clamp(150px, 18vw, 220px); }
+.desktop-heading-source-menu > summary { min-height: 36px; font-size: 10px; }
+.heading-new-chat {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.mobile-context-new-chat { display: none; }
+
+.messages-area,
+.content-view,
+.sidebar.mobile-drawer-open {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.messages-area::-webkit-scrollbar,
+.content-view::-webkit-scrollbar,
+.sidebar.mobile-drawer-open::-webkit-scrollbar,
+.conversation-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.messages-area::-webkit-scrollbar-track,
+.content-view::-webkit-scrollbar-track,
+.sidebar.mobile-drawer-open::-webkit-scrollbar-track,
+.conversation-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.messages-area::-webkit-scrollbar-thumb,
+.content-view::-webkit-scrollbar-thumb,
+.sidebar.mobile-drawer-open::-webkit-scrollbar-thumb,
+.conversation-list::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: transparent;
+  background-clip: padding-box;
+  transition: background-color .2s ease;
+}
+.messages-area.scrollbar-active,
+.content-view.scrollbar-active,
+.sidebar.mobile-drawer-open.scrollbar-active {
+  scrollbar-color: rgba(139,160,174,.55) transparent;
+}
+.messages-area.scrollbar-active::-webkit-scrollbar-thumb,
+.content-view.scrollbar-active::-webkit-scrollbar-thumb,
+.sidebar.mobile-drawer-open.scrollbar-active::-webkit-scrollbar-thumb,
+.conversation-list:hover::-webkit-scrollbar-thumb,
+.messages-area:hover::-webkit-scrollbar-thumb,
+.content-view:hover::-webkit-scrollbar-thumb,
+.sidebar.mobile-drawer-open:hover::-webkit-scrollbar-thumb {
+  background: rgba(139,160,174,.48);
+}
+.messages-area.scrollbar-active::-webkit-scrollbar-thumb:hover,
+.content-view.scrollbar-active::-webkit-scrollbar-thumb:hover,
+.sidebar.mobile-drawer-open.scrollbar-active::-webkit-scrollbar-thumb:hover {
+  background: rgba(169,190,204,.72);
+}
+
+@media (max-width: 650px) {
+  .chat-heading { display: none; }
+  .chat-context {
+    display: flex;
+    gap: 7px;
+    margin: 0 0 6px;
+    padding: 6px 7px;
+  }
+  .chat-source-summary { flex: 1 1 auto; }
+  .chat-source-summary strong { font-size: 9px; }
+  .chat-source-summary small { font-size: 8px; }
+  .chat-context > .mobile-context-new-chat {
+    display: grid !important;
+    flex: 0 0 32px;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(130,226,195,.22);
+    border-radius: 8px;
+    color: #bcebd8;
+    background: rgba(91,182,156,.08);
+    font: 500 21px/1 "DM Sans", sans-serif;
+  }
+}
+@media (max-width: 850px) and (min-width: 651px) {
+  .chat-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .chat-heading-tools { width: 100%; justify-content: flex-start; }
+}
