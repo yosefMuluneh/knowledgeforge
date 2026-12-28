@@ -163,6 +163,14 @@ h1, h2, p { margin-top: 0; }
 .citation-chip > span { color: #6fbea2; font-weight: 700; }
 .citation-chip small { color: #8499a9; font-size: 8px; }
 .citation-chip:hover { border-color: rgba(130,226,195,.35); background: rgba(83,153,128,.13); }
+
+.pending-answer { animation: answer-arrive .2s ease-out; }
+.failed-answer .message-body > p { margin: 9px 0; color: #d5a6a6; font-size: 11px; line-height: 1.65; }
+.retry-answer { padding: 6px 10px; border: 1px solid rgba(130,226,195,.22); border-radius: 7px; color: var(--mint); background: rgba(83,153,128,.1); font-size: 10px; cursor: pointer; }
+.retry-answer:hover { border-color: rgba(130,226,195,.45); background: rgba(83,153,128,.18); }
+.retry-answer:disabled { opacity: .5; cursor: wait; }
+@keyframes answer-arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
 .thinking-row { display: flex; align-items: center; gap: 10px; margin: 5px 0 15px 41px; color: #8498a9; font-size: 10px; }
 .thinking-dots { display: flex; gap: 3px; }
 .thinking-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--mint); animation: pulse 1s infinite ease-in-out; }
