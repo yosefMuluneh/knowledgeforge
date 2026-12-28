@@ -65,9 +65,9 @@ function statusLabel(status: DocumentItem["status"]) {
 
 function normalizeMarkdown(value: string) {
   return value
-    .replace(/\\([*_#\-[\]])/g, "$1")
-    .replace(/&#x20;|&#32;|&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&");
+    .replace(/\\([*_#-])/g, "$1")
+    .replace(/\\([*_#-])/g, "$1")
+    .replace(/\\([*_#-])/g, "$1")
 }
 
 function MarkdownInline({ text, citations, onCitationClick }: {
@@ -99,7 +99,7 @@ function MarkdownContent({ content, citations, onCitationClick }: {
   citations: Citation[];
   onCitationClick: (citation: Citation) => void;
 }) {
-  const lines = normalizeMarkdown(content).replace(/\r\n?/g, "\n").split("\n");
+    .replace(/\\([*_#-])/g, "$1")
   const blocks: React.ReactNode[] = [];
   let paragraph: string[] = [];
   let listItems: Array<{ text: string; indent: number; ordered: boolean }> = [];
