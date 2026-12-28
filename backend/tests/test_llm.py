@@ -113,3 +113,15 @@ def test_fallback_reports_when_both_providers_fail():
         provider.generate(system="System", user="Question")
     assert local.calls == 1
     assert remote.calls == 1
+
+def test_fallback_does_not_hide_unexpected_programming_errors():
+    local = StubProvider("ollama:qwen3", TypeError("unexpected programming error"))
+    remote = StubProvider("groq:llama", "Remote answer")
+    provider = FallbackLLM(local, remote)
+
+    with pytest.raises(TypeError, match="unexpected programming error"):
+        provider.generate(system="System", user="Question")
+
+    assert local.calls == 1
+    assert remote.calls == 0
+
