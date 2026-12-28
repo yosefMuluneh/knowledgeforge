@@ -29,7 +29,8 @@ def test_grounded_answer(sources):
 
     assert not result.abstained
     assert result.citations == sources
-    assert "[S1]" in provider.generate.call_args.kwargs["user"]\n    assert "Do not abstain" in provider.generate.call_args.kwargs["user"]
+    assert "[S1]" in provider.generate.call_args.kwargs["user"]
+    assert "Do not abstain" in provider.generate.call_args.kwargs["user"]
 
 
 def test_no_sources_skips_llm():
@@ -80,7 +81,9 @@ def test_retries_invalid_citations_with_allowed_source_ids(sources):
     assert result.citations == sources
     assert provider.generate.call_count == 2
     assert "Allowed citation IDs: S1" in provider.generate.call_args_list[0].kwargs["user"]
-    retry_prompt = provider.generate.call_args_list[1].kwargs["system"]\n    assert "valid citations" in retry_prompt\n    assert "Generate the answer again" in retry_prompt
+    retry_prompt = provider.generate.call_args_list[1].kwargs["system"]
+    assert "valid citations" in retry_prompt
+    assert "Generate the answer again" in retry_prompt
 
 
 def test_retries_answer_without_citations(sources):
