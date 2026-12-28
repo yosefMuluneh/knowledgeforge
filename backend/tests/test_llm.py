@@ -125,3 +125,28 @@ def test_fallback_does_not_hide_unexpected_programming_errors():
 
     assert local.calls == 1
     assert remote.calls == 0
+
+def test_provider_includes_optional_request_options():
+    provider = OpenAICompatibleLLM(
+        base_url="https://api.groq.com/openai/v1",
+        api_key="test-key",
+        model="openai/gpt-oss-120b",
+        request_options={
+            "max_completion_tokens": 4096,
+            "reasoning_effort": "low",
+            "include_reasoning": False,
+        },
+    )
+    payload = {"choices": [{"message": {"content": "Grounded answer"}}]}
+
+    with patch(
+        "app.llm.urlopen",
+        return_value=io.BytesIO(json.dumps(payload).encode()),
+    ) as mock_open:
+        assert provider.generate(system="System", user="Question") == "Grounded answer"
+
+    body = json.loads(mock_open.call_args.args[0].data)
+    assert body["max_completion_tokens"] == 4096
+    assert body["reasoning_effort"] == "low"
+    assert body["include_reasoning"] is False
+\n
