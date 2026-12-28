@@ -1229,3 +1229,13 @@ h1, h2, p { margin-top: 0; }
   .composer-upload-button { flex-basis: 32px; width: 32px; }
   .composer .send-button { flex-basis: 36px; width: 36px; min-width: 36px; }
 }
+
+/* Keep desktop-only controls out of the compact mobile header. */
+@media (min-width: 651px) {
+  .desktop-source-controls { display: flex; }
+  .desktop-new-chat-button { display: inline-flex; }
+}
+@media (max-width: 650px) {
+  .desktop-source-controls,
+  .desktop-new-chat-button { display: none !important; }
+}
