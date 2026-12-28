@@ -289,9 +289,7 @@ def search_hybrid(
         )
     try:
         if payload.mode == "lexical":
-            rows = lexical_search(
-                session, workspace_id, query, payload.limit, payload.document_id
-            )
+            rows = lexical_search(session, workspace_id, query, payload.limit, payload.document_id)
         else:
             reranker = TEIReranker(settings.reranker_base_url) if payload.rerank else None
             rows = hybrid_search(
@@ -345,9 +343,7 @@ def ask_workspace(
 
     try:
         if payload.mode == "lexical":
-            hits = lexical_search(
-                session, workspace_id, query, payload.limit, payload.document_id
-            )
+            hits = lexical_search(session, workspace_id, query, payload.limit, payload.document_id)
         else:
             reranker = TEIReranker(settings.reranker_base_url) if payload.rerank else None
             hits = hybrid_search(
