@@ -439,7 +439,6 @@ export default function WorkspaceClient() {
       );
       setDocuments((items) => [...items.filter((item) => item.id !== uploaded.id), uploaded]);
       setTrackedUploadId(uploaded.id);
-      setView("ask");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
