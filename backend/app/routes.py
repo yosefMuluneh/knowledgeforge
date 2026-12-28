@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime
 from typing import Annotated
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -200,8 +201,6 @@ def open_document_file(
         content = storage.read(document.storage_key)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Original PDF file not found") from exc
-
-    from urllib.parse import quote
 
     return Response(
         content=content,
