@@ -320,12 +320,6 @@ export default function WorkspaceClient() {
     };
   }, [workspaceId, activeCount]);
 
-  useEffect(() => {
-    if (!trackedUpload || trackedUpload.status === "completed" || trackedUpload.status === "failed") {
-      if (trackedUploadId) setTrackedUploadId("");
-    }
-  }, [trackedUpload, trackedUploadId]);
-
   const loadMessages = useCallback(async (id: string, chatId: string) => {
     if (!id || !chatId) { setMessages([]); return; }
     try {
