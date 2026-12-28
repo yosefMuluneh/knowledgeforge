@@ -521,3 +521,93 @@ h1, h2, p { margin-top: 0; }
   transition: transform .18s ease;
 }
 .document-filename-link:hover .document-external-arrow { transform: translate(2px, -2px); }
+
+/* Keep workspace navigation and the chat composer anchored to the viewport. */
+@media (min-width: 651px) {
+  .app-shell { min-height: 100dvh; }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 12;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .main-panel {
+    width: calc(100% - 264px);
+    height: 100dvh;
+    min-height: 0;
+    margin-left: 264px;
+    overflow: hidden;
+  }
+  .content-view {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .chat-view {
+    flex: 1;
+    height: calc(100dvh - 70px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .messages-area {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .composer, .composer-hint { flex: 0 0 auto; }
+}
+
+@media (min-width: 651px) and (max-width: 850px) {
+  .main-panel {
+    width: calc(100% - 220px);
+    margin-left: 220px;
+  }
+}
+
+@media (max-width: 650px) {
+  .app-shell {
+    display: block;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 15;
+    width: 100%;
+    max-height: 160px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .main-panel {
+    width: 100%;
+    height: calc(100dvh - 160px);
+    min-height: 0;
+    margin: 160px 0 0;
+    overflow: hidden;
+  }
+  .content-view {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .chat-view {
+    flex: 1;
+    height: calc(100dvh - 214px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .messages-area {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .composer, .composer-hint { flex: 0 0 auto; }
+}
