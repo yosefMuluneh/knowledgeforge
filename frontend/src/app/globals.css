@@ -1030,3 +1030,13 @@ h1, h2, p { margin-top: 0; }
   .topbar-actions .mobile-new-chat:hover { transform: none; }
   .topbar-actions { align-items: center; }
 }
+
+.conversation-actions .conversation-delete svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
