@@ -74,6 +74,7 @@ export default function WorkspaceClient() {
   const [question, setQuestion] = useState("");
   const [source, setSource] = useState<{ citation: Citation; chunk: Chunk | null } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [workspaceModalOpen, setWorkspaceModalOpen] = useState(false);
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -171,10 +172,10 @@ export default function WorkspaceClient() {
     return () => { cancelled = true; };
   }, [workspaceId, conversationId]);
 
-  async function createWorkspace(event: FormEvent) {
+  async function createWorkspace(event: FormEvent): Promise<boolean> {
     event.preventDefault();
     const name = workspaceName.trim();
-    if (!name) return;
+    if (!name) return false;
     setCreatingWorkspace(true);
     setError("");
     try {
@@ -186,8 +187,10 @@ export default function WorkspaceClient() {
       setWorkspaces((items) => [...items, created]);
       setWorkspaceId(created.id);
       setWorkspaceName("");
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create workspace");
+      return false;
     } finally {
       setCreatingWorkspace(false);
     }
@@ -332,7 +335,7 @@ export default function WorkspaceClient() {
           <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{workspace?.name ?? "Getting started"}</strong></div>
           <div className="topbar-actions">
             {workspace && <span className="connection-pill"><span /> API connected</span>}
-            <button className="button button-quiet" onClick={() => setCreatingWorkspace(true)}>＋ New workspace</button>
+            <button className="button button-quiet" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }}>＋ New workspace</button>
           </div>
         </header>
 
@@ -449,10 +452,10 @@ export default function WorkspaceClient() {
         )}
       </main>
 
-      {creatingWorkspace && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreatingWorkspace(false); }}>
-          <form className="modal-card" onSubmit={async (event) => { await createWorkspace(event); setCreatingWorkspace(false); }}>
-            <button type="button" className="modal-close" onClick={() => setCreatingWorkspace(false)} aria-label="Close">×</button>
+      {workspaceModalOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !creatingWorkspace) setWorkspaceModalOpen(false); }}>
+          <form className="modal-card" onSubmit={async (event) => { if (await createWorkspace(event)) setWorkspaceModalOpen(false); }}>
+            <button type="button" className="modal-close" onClick={() => setWorkspaceModalOpen(false)} aria-label="Close">×</button>
             <p className="eyebrow">NEW KNOWLEDGE SPACE</p><h2>Create a workspace</h2><p>Keep documents and conversations organized by project.</p>
             <label htmlFor="workspace-name">Workspace name</label>
             <input id="workspace-name" autoFocus value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} placeholder="e.g. Product research" maxLength={200} />
