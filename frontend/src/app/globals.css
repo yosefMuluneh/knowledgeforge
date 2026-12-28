@@ -1356,7 +1356,6 @@ h1, h2, p { margin-top: 0; }
 /* Compact mobile header: workspace and document selectors stay adjacent. */
 .mobile-source-picker { display: none; min-width: 0; flex: 0 1 128px; }
 .mobile-source-picker .source-menu { width: 100%; }
-.mobile-new-workspace { display: none; }
 .upload-progress { position: relative; }
 .upload-progress-dismiss {
   display: grid;
@@ -1385,20 +1384,6 @@ h1, h2, p { margin-top: 0; }
   .mobile-source-picker { display: block; flex: 0 1 112px; }
   .mobile-source-picker .source-menu > summary { min-height: 35px; padding: 0 7px; font-size: 9px; }
   .topbar-actions { flex: 0 0 auto; gap: 5px; margin-left: 0; }
-  .topbar-actions .mobile-new-workspace {
-    display: grid !important;
-    flex: 0 0 auto;
-    place-items: center;
-    width: auto;
-    min-width: 0;
-    height: 34px;
-    min-height: 34px;
-    padding: 0;
-    border: 1px solid rgba(130,226,195,.22);
-    border-radius: 9px;
-    color: #bcebd8;
-    font: 600 9px/1 "DM Sans", sans-serif;
-  }
   .topbar-actions .mobile-new-chat { display: none !important; }
   .chat-context .source-filter { display: none !important; }
   .upload-progress { padding-right: 7px; }
@@ -1410,5 +1395,4 @@ h1, h2, p { margin-top: 0; }
   .mobile-source-picker { flex-basis: 100px; }
   .mobile-workspace-picker .workspace-menu > summary,
   .mobile-source-picker .source-menu > summary { font-size: 8px; }
-  .topbar-actions .mobile-new-workspace { padding-right: 6px; padding-left: 6px; }
 }
