@@ -67,4 +67,3 @@ def generate_answer(
             )
 
     raise ValueError("Answer contains missing or invalid citations")
-
