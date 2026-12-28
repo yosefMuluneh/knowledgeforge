@@ -3,10 +3,14 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "KnowledgeForge",
-  description: "Document intelligence workspace",
+  title: "KnowledgeForge — Evidence workspace",
+  description: "Search your documents and get answers grounded in page-level evidence.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
 }
