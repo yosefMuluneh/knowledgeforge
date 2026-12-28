@@ -138,7 +138,9 @@ def test_accepts_grouped_citation_ids():
 
 def test_accepts_unicode_corner_bracket_citations(sources):
     provider = Mock()
-    provider.generate.return_value = "Aster Analytics is headquartered in Addis Ababa, Ethiopia【S1】."
+    provider.generate.return_value = (
+        "Aster Analytics is headquartered in Addis Ababa, Ethiopia【S1】."
+    )
 
     result = generate_answer("Where is Aster Analytics headquartered?", sources, provider)
 
