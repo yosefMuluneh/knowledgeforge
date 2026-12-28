@@ -391,3 +391,32 @@ h1, h2, p { margin-top: 0; }
   .confirm-actions { flex-direction: column-reverse; }
   .confirm-actions .button { width: 100%; }
 }
+
+
+/* Open original PDF files from the document library */
+.document-open {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  padding: 0 10px;
+  border: 1px solid rgba(130, 226, 195, .22);
+  border-radius: 7px;
+  color: #9ed9c3;
+  background: rgba(83, 153, 128, .08);
+  font: 600 9px Manrope, sans-serif;
+  text-decoration: none;
+  transition: background .18s ease, border-color .18s ease;
+}
+.document-open:hover {
+  border-color: rgba(130, 226, 195, .48);
+  background: rgba(83, 153, 128, .16);
+}
+.document-open[aria-disabled="true"] {
+  opacity: .4;
+  pointer-events: none;
+}
+@media (max-width: 650px) {
+  .document-open { padding: 0 7px; font-size: 8px; }
+}
