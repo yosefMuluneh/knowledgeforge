@@ -171,6 +171,8 @@ export default function WorkspaceClient() {
   const [sending, setSending] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState<{ query: string; status: "searching" | "failed"; error?: string } | null>(null);
   const [busySource, setBusySource] = useState("");
+  const [selectedDocumentId, setSelectedDocumentId] = useState("");
+  const [deletingDocumentId, setDeletingDocumentId] = useState("");
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -208,6 +210,11 @@ export default function WorkspaceClient() {
         api<Conversation[]>(`/workspaces/${id}/conversations`),
       ]);
       setDocuments(docs);
+      setSelectedDocumentId((current) =>
+        current && docs.some((item) => item.id === current && item.status === "completed")
+          ? current
+          : "",
+      );
       setConversations(chats);
       setConversationId((current) => current && chats.some((item) => item.id === current) ? current : chats[0]?.id ?? "");
     } catch (err) {
@@ -226,6 +233,11 @@ export default function WorkspaceClient() {
         ]);
         if (cancelled) return;
         setDocuments(docs);
+        setSelectedDocumentId((current) =>
+          current && docs.some((item) => item.id === current && item.status === "completed")
+            ? current
+            : "",
+        );
         setConversations(chats);
         setConversationId((current) => current && chats.some((item) => item.id === current) ? current : chats[0]?.id ?? "");
       } catch (err) {
@@ -323,6 +335,28 @@ export default function WorkspaceClient() {
     }
   }
 
+  async function deleteDocument(document: DocumentItem) {
+    if (!workspaceId || deletingDocumentId) return;
+    const confirmed = window.confirm(
+      `Delete "${document.filename}" from this workspace? Its indexed passages will also be removed. This cannot be undone.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingDocumentId(document.id);
+    setError("");
+    try {
+      await api<void>(`/workspaces/${workspaceId}/documents/${document.id}`, {
+        method: "DELETE",
+      });
+      setDocuments((items) => items.filter((item) => item.id !== document.id));
+      setSelectedDocumentId((current) => current === document.id ? "" : current);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete document");
+    } finally {
+      setDeletingDocumentId("");
+    }
+  }
+
   async function submitQuestion(query: string, retry = false) {
     if (!query || !workspaceId || sending) return;
     setSending(true);
@@ -340,7 +374,13 @@ export default function WorkspaceClient() {
       await api(`/workspaces/${workspaceId}/conversations/${activeConversationId}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, limit: 5, mode: "hybrid", rerank: false }),
+        body: JSON.stringify({
+          query,
+          limit: 5,
+          mode: "hybrid",
+          rerank: false,
+          document_id: selectedDocumentId || null,
+        }),
       });
       setPendingQuestion(null);
       await loadMessages(workspaceId, activeConversationId);
@@ -488,6 +528,16 @@ export default function WorkspaceClient() {
                     <div className="pdf-icon">PDF</div>
                     <div className="document-details"><strong>{doc.filename}</strong><span>Added {shortDate(doc.created_at)}</span>{doc.status === "failed" && doc.error_message && <small>{doc.error_message}</small>}</div>
                     <span className={`status-badge status-${doc.status}`}><i />{statusLabel(doc.status)}</span>
+                    <button
+                      className="document-delete"
+                      type="button"
+                      onClick={() => void deleteDocument(doc)}
+                      disabled={Boolean(deletingDocumentId) || doc.status === "processing"}
+                      title={doc.status === "processing" ? "Wait until processing finishes" : "Delete document"}
+                      aria-label={`Delete ${doc.filename}`}
+                    >
+                      {deletingDocumentId === doc.id ? "Deleting…" : "Remove"}
+                    </button>
                   </article>
                 ))}
               </div>
@@ -501,7 +551,24 @@ export default function WorkspaceClient() {
             </div>
             <div className="chat-context">
               <span className="context-icon">▤</span>
-              <div><strong>{documents.length} source {documents.length === 1 ? "document" : "documents"}</strong><small>{readyCount} ready · {activeCount} processing</small></div>
+              <div className="chat-source-summary">
+                <strong>{selectedDocument ? selectedDocument.filename : `${readyCount} ready source ${readyCount === 1 ? "document" : "documents"}`}</strong>
+                <small>{selectedDocument ? "Only this PDF will be searched" : `All ready PDFs · ${activeCount} processing`}</small>
+              </div>
+              <label className="source-filter">
+                <span>ASK FROM</span>
+                <select
+                  aria-label="Choose which document to ask"
+                  value={selectedDocumentId}
+                  onChange={(event) => setSelectedDocumentId(event.target.value)}
+                  disabled={readyCount === 0 || sending}
+                >
+                  <option value="">All ready documents</option>
+                  {documents.filter((item) => item.status === "completed").map((item) => (
+                    <option value={item.id} key={item.id}>{item.filename}</option>
+                  ))}
+                </select>
+              </label>
               <button onClick={() => setView("library")}>Manage library <span>↗</span></button>
             </div>
             <div className="messages-area">
