@@ -15,7 +15,7 @@ type DocumentItem = {
   created_at: string;
   error_message?: string | null;
 };
-type Conversation = { id: string; workspace_id: string; created_at: string };
+type Conversation = { id: string; workspace_id: string; title: string | null; created_at: string };
 type Citation = {
   source_id: string;
   chunk_id: string;
@@ -164,6 +164,10 @@ export default function WorkspaceClient() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [view, setView] = useState<"ask" | "library">("ask");
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [editingConversationId, setEditingConversationId] = useState("");
+  const [conversationTitleDraft, setConversationTitleDraft] = useState("");
+  const [conversationToDelete, setConversationToDelete] = useState<Conversation | null>(null);
+  const [deletingConversationId, setDeletingConversationId] = useState("");
   const [workspaceName, setWorkspaceName] = useState("");
   const [question, setQuestion] = useState("");
   const [source, setSource] = useState<{ citation: Citation; chunk: Chunk | null } | null>(null);
@@ -376,6 +380,46 @@ export default function WorkspaceClient() {
     }
   }
 
+  async function renameConversation(event: FormEvent, conversationIdToRename: string) {
+    event.preventDefault();
+    const title = conversationTitleDraft.trim();
+    if (!workspaceId || !title) return;
+    try {
+      const updated = await api<Conversation>(
+        `/workspaces/${workspaceId}/conversations/${conversationIdToRename}`,
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title }) },
+      );
+      setConversations((items) => items.map((item) => item.id === updated.id ? updated : item));
+      setEditingConversationId("");
+      setConversationTitleDraft("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not rename conversation");
+    }
+  }
+
+  async function deleteConversation() {
+    const target = conversationToDelete;
+    if (!workspaceId || !target || deletingConversationId) return;
+    setDeletingConversationId(target.id);
+    try {
+      await api<void>(`/workspaces/${workspaceId}/conversations/${target.id}`, { method: "DELETE" });
+      const remaining = conversations.filter((item) => item.id !== target.id);
+      setConversations(remaining);
+      if (conversationId === target.id) {
+        const next = remaining[remaining.length - 1];
+        setConversationId(next?.id ?? "");
+        setMessages([]);
+        setPendingQuestion(null);
+        setSource(null);
+      }
+      setConversationToDelete(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete conversation");
+    } finally {
+      setDeletingConversationId("");
+    }
+  }
+
   async function uploadDocument(file?: File) {
     if (!file || !workspaceId) return;
     if (!file.name.toLowerCase().endsWith(".pdf")) {
@@ -545,10 +589,26 @@ export default function WorkspaceClient() {
           {conversations.length === 0
             ? <p className="sidebar-empty">Your conversations will appear here.</p>
             : conversations.slice().reverse().map((chat) => (
-              <button key={chat.id} className={conversationId === chat.id ? "conversation-item selected" : "conversation-item"} onClick={() => { setConversationId(chat.id); setPendingQuestion(null); setView("ask"); setMobileDrawerOpen(false); }}>
-                <span className="conversation-dot" />
-                <span>Conversation · {shortDate(chat.created_at)}</span>
-              </button>
+              <div className={conversationId === chat.id ? "conversation-row selected" : "conversation-row"} key={chat.id}>
+                {editingConversationId === chat.id ? (
+                  <form className="conversation-rename-form" onSubmit={(event) => void renameConversation(event, chat.id)}>
+                    <input autoFocus aria-label="Conversation title" value={conversationTitleDraft} maxLength={120} onChange={(event) => setConversationTitleDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setEditingConversationId(""); }} />
+                    <button type="submit" aria-label="Save conversation title" disabled={!conversationTitleDraft.trim()}>✓</button>
+                    <button type="button" aria-label="Cancel renaming" onClick={() => setEditingConversationId("")}>×</button>
+                  </form>
+                ) : (
+                  <>
+                    <button className="conversation-item" onClick={() => { setConversationId(chat.id); setPendingQuestion(null); setView("ask"); setMobileDrawerOpen(false); }}>
+                      <span className="conversation-dot" />
+                      <span>{chat.title || `New chat · ${shortDate(chat.created_at)}`}</span>
+                    </button>
+                    <div className="conversation-actions">
+                      <button type="button" aria-label={`Rename ${chat.title || "conversation"}`} title="Rename chat" onClick={() => { setEditingConversationId(chat.id); setConversationTitleDraft(chat.title || ""); }}>✎</button>
+                      <button type="button" className="conversation-delete" aria-label={`Delete ${chat.title || "conversation"}`} title="Delete chat" onClick={() => setConversationToDelete(chat)}>⌫</button>
+                    </div>
+                  </>
+                )}
+              </div>
             ))}
         </div>
 
@@ -826,6 +886,25 @@ export default function WorkspaceClient() {
             <input id="workspace-name" autoFocus value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} placeholder="e.g. Product research" maxLength={200} />
             <button className="button button-primary modal-submit" disabled={creatingWorkspace || !workspaceName.trim()}>{creatingWorkspace ? "Creating…" : "Create workspace"}</button>
           </form>
+        </div>
+      )}
+
+      {conversationToDelete && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !deletingConversationId) setConversationToDelete(null);
+        }}>
+          <section className="modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="delete-conversation-title" aria-describedby="delete-conversation-description">
+            <div className="confirm-icon" aria-hidden="true">!</div>
+            <p className="eyebrow">DELETE CONVERSATION</p>
+            <h2 id="delete-conversation-title">Delete this chat?</h2>
+            <p id="delete-conversation-description"><strong>{conversationToDelete.title || `New chat · ${shortDate(conversationToDelete.created_at)}`}</strong> and all its messages will be permanently deleted. This action cannot be undone.</p>
+            <div className="confirm-actions">
+              <button type="button" className="button button-quiet" onClick={() => setConversationToDelete(null)} disabled={Boolean(deletingConversationId)}>Cancel</button>
+              <button type="button" className="button button-danger" onClick={() => void deleteConversation()} disabled={Boolean(deletingConversationId)}>
+                {deletingConversationId === conversationToDelete.id ? "Deleting…" : "Delete chat"}
+              </button>
+            </div>
+          </section>
         </div>
       )}
 
