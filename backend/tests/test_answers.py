@@ -135,7 +135,6 @@ def test_accepts_grouped_citation_ids():
     provider.generate.assert_called_once()
 
 
-
 def test_accepts_unicode_corner_bracket_citations(sources):
     provider = Mock()
     provider.generate.return_value = (
