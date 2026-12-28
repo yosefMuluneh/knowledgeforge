@@ -84,4 +84,7 @@ def generate_answer(
             cited_ids,
         )
 
-    raise ValueError("Answer contains missing or invalid citations")
+    logger.error(
+        "LLM could not produce a verifiable answer after two attempts; returning a safe abstention"
+    )
+    return GroundedAnswer(ABSTENTION, True, [])
