@@ -75,14 +75,8 @@ def test_retries_invalid_citations_with_allowed_source_ids(sources):
     assert result.answer == "Revenue increased by 15% [S1]."
     assert result.citations == sources
     assert provider.generate.call_count == 2
-    assert (
-        "Allowed citation IDs: S1"
-        in provider.generate.call_args_list[0].kwargs["user"]
-    )
-    assert (
-        "invalid citations"
-        in provider.generate.call_args_list[1].kwargs["system"]
-    )
+    assert "Allowed citation IDs: S1" in provider.generate.call_args_list[0].kwargs["user"]
+    assert "invalid citations" in provider.generate.call_args_list[1].kwargs["system"]
 
 
 def test_retries_answer_without_citations(sources):
