@@ -92,7 +92,6 @@ def test_retries_answer_without_citations(sources):
     assert result.citations == sources
 
 
-
 def test_accepts_grouped_citation_ids():
     sources = [
         Source(
@@ -113,7 +112,9 @@ def test_accepts_grouped_citation_ids():
         ),
     ]
     provider = Mock()
-    provider.generate.return_value = "Revenue increased while costs decreased [S1, S2]."
+    provider.generate.return_value = (
+        "Revenue increased while costs decreased [S1, S2]."
+    )
 
     result = generate_answer("Summarize the results.", sources, provider)
 
