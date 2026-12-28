@@ -665,7 +665,9 @@ export default function WorkspaceClient() {
               </button>
             )}
             <button className="button button-quiet header-icon-button desktop-new-workspace" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace"><span aria-hidden="true">＋</span><span className="header-action-label">New workspace</span></button>
-            <button className="button button-primary header-icon-button mobile-new-chat" onClick={() => { void createConversation(); setMobileDrawerOpen(false); }} aria-label="New chat" title="New chat">＋</button>
+            <button className="button button-primary header-icon-button mobile-new-chat" onClick={() => { void createConversation(); setMobileDrawerOpen(false); }} aria-label="New chat" title="New chat" disabled={!workspace}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
             {view === "library" && <button className="button button-quiet header-icon-button mobile-ask" onClick={() => setView("ask")} aria-label="Back to chat" title="Back to chat">←</button>}
           </div>
         </header>
