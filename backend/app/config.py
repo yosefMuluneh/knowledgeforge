@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     # is supplied, so existing local-only installations keep working.
     llm_fallback_enabled: bool = True
     groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     groq_api_key: SecretStr = SecretStr("")
     groq_timeout: float = 45.0
 
