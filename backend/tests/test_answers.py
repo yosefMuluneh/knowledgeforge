@@ -54,7 +54,14 @@ def test_insufficient_evidence(sources):
     assert result.citations == []
 
 
-@pytest.mark.parametrize(\n    "answer",\n    [\n        "Revenue grew.",\n        "Revenue grew [S2].",\n        "Revenue grew 【S2】.",\n    ],\n)
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Revenue grew.",
+        "Revenue grew [S2].",
+        "Revenue grew 【S2】.",
+    ],
+)
 def test_invalid_citations_return_safe_abstention(sources, answer):
     provider = Mock()
     provider.generate.return_value = answer
