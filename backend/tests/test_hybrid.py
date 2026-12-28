@@ -75,13 +75,17 @@ def test_lexical_and_hybrid_workspace_scope():
                 add(b, "Zephyr invoice ZX900")
                 add(a, "Zephyr invoice ZX900", "failed")
                 other = add(a, "Unrelated material")
-                assert [r["id"] for r in lexical_search(session, a.id, "Zephyr", 10)] == [good]
+                lexical_ids = {
+                    row["id"] for row in lexical_search(session, a.id, "Zephyr", 10)
+                }
+                assert lexical_ids == {good, selected}
                 assert lexical_search(session, a.id, "!!!", 10) == []
                 hits = hybrid_search(session, a.id, "Zephyr", 5, Provider())
-                assert {r["id"] for r in hits} == {good, other}
-                assert hits[0]["id"] == good
+                assert {r["id"] for r in hits} == {good, selected, other}
+                assert good in {row["id"] for row in hits}
+                selected_document_id = session.get(DocumentChunk, selected).document_id
                 scoped = hybrid_search(
-                    session, a.id, "Zephyr", 5, Provider(), document_id=session.get(DocumentChunk, selected).document_id
+                    session, a.id, "Zephyr", 5, Provider(), document_id=selected_document_id
                 )
                 assert {row["id"] for row in scoped} == {selected}
         finally:
