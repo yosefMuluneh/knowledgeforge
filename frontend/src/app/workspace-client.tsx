@@ -322,12 +322,29 @@ export default function WorkspaceClient() {
     }
   }
 
-  async function sendQuestion(event: FormEvent) {
-    event.preventDefault();
-    const query = question.trim();
+  const [pendingQuestion, setPendingQuestion] = useState<{ query: string; status: "searching" | "failed"; error?: string } | null>(null);
+
+  async function submitQuestion(query: string, retry = false) {
     if (!query || !workspaceId || sending) return;
     setSending(true);
     setError("");
+    setPendingQuestion({ query, status: "searching" });
+    if (!retry) {
+      setMessages((items) => [
+        ...items,
+        {
+          id: `local-${Date.now()}`,
+          conversation_id: conversationId,
+          sequence_number: items.length + 1,
+          role: "user",
+          content: query,
+          abstained: null,
+          citations: null,
+          created_at: new Date().toISOString(),
+        },
+      ]);
+      setQuestion("");
+    }
     try {
       let activeConversationId = conversationId;
       if (!activeConversationId) {
@@ -341,15 +358,21 @@ export default function WorkspaceClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query, limit: 5, mode: "hybrid", rerank: false }),
       });
-      setQuestion("");
+      setPendingQuestion(null);
       await loadMessages(workspaceId, activeConversationId);
       await loadWorkspaceData(workspaceId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Answer generation failed");
+      const message = err instanceof Error ? err.message : "Answer generation failed";
+      setPendingQuestion({ query, status: "failed", error: message });
     } finally {
       setSending(false);
       composer.current?.focus();
     }
+  }
+
+  async function sendQuestion(event: FormEvent) {
+    event.preventDefault();
+    await submitQuestion(question.trim());
   }
 
   async function openSource(citation: Citation) {
@@ -408,7 +431,7 @@ export default function WorkspaceClient() {
           {conversations.length === 0
             ? <p className="sidebar-empty">Your conversations will appear here.</p>
             : conversations.slice().reverse().map((chat) => (
-              <button key={chat.id} className={conversationId === chat.id ? "conversation-item selected" : "conversation-item"} onClick={() => { setConversationId(chat.id); setView("ask"); }}>
+              <button key={chat.id} className={conversationId === chat.id ? "conversation-item selected" : "conversation-item"} onClick={() => { setConversationId(chat.id); setPendingQuestion(null); setView("ask"); }}>
                 <span className="conversation-dot" />
                 <span>Conversation · {shortDate(chat.created_at)}</span>
               </button>
@@ -530,12 +553,30 @@ export default function WorkspaceClient() {
                       </div>
                     </article>
                   ))}
-                  {sending && <div className="thinking-row"><span className="thinking-dots"><i /><i /><i /></span>Searching sources and preparing an answer…</div>}
+                  {pendingQuestion?.status === "searching" && (
+                    <article className="message assistant-message pending-answer">
+                      <div className="message-avatar">K</div>
+                      <div className="message-body">
+                        <div className="message-meta"><strong>KnowledgeForge</strong><span>Working</span></div>
+                        <div className="thinking-row"><span className="thinking-dots"><i /><i /><i /></span>Searching your documents and preparing an answer…</div>
+                      </div>
+                    </article>
+                  )}
+                  {pendingQuestion?.status === "failed" && (
+                    <article className="message assistant-message failed-answer">
+                      <div className="message-avatar">K</div>
+                      <div className="message-body">
+                        <div className="message-meta"><strong>KnowledgeForge</strong><span>Couldn’t complete</span></div>
+                        <p>{pendingQuestion.error}</p>
+                        <button className="retry-answer" onClick={() => void submitQuestion(pendingQuestion.query, true)} disabled={sending}>↻ Retry answer</button>
+                      </div>
+                    </article>
+                  )}
                 </div>
               )}
             </div>
             <form className="composer" onSubmit={sendQuestion}>
-              <textarea ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your documents…" rows={2} maxLength={2000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+              <textarea ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your documents…" rows={2} maxLength={2000} disabled={sending} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
               <div className="composer-footer"><span>Answers are grounded in retrieved document passages.</span><button className="button button-primary send-button" disabled={!question.trim() || sending || readyCount === 0}>{sending ? "Thinking…" : "Ask KnowledgeForge"} <span>↗</span></button></div>
             </form>
             {readyCount === 0 && <p className="composer-hint">Upload a PDF and wait for processing to finish before asking questions.</p>}
