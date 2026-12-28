@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import engine, get_session
 from app.main import app
+from app.models import Document
 from app.routes import get_storage
 from app.storage import LocalDocumentStorage
 
@@ -77,6 +78,7 @@ def test_invalid_upload(
     )
     assert response.status_code == status
 
+
 def test_delete_document_removes_record_and_original_file(
     upload_client: TestClient, tmp_path: Path
 ) -> None:
@@ -91,6 +93,12 @@ def test_delete_document_removes_record_and_original_file(
     assert uploaded.status_code == 201
     document_id = uploaded.json()["id"]
     assert len(list(tmp_path.rglob("*.pdf"))) == 1
+
+    session = app.dependency_overrides[get_session]()
+    document = session.get(Document, document_id)
+    assert document is not None
+    document.status = "completed"
+    session.commit()
 
     deleted = upload_client.delete(f"/workspaces/{workspace_id}/documents/{document_id}")
 
