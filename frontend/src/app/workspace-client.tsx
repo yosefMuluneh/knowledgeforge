@@ -708,7 +708,7 @@ export default function WorkspaceClient() {
               </button>
             )}
             <button className="button button-quiet header-icon-button desktop-new-workspace" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace"><span aria-hidden="true">＋</span><span className="header-action-label">New workspace</span></button>
-            <button className="button button-quiet header-icon-button mobile-new-workspace" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }} aria-label="New workspace" title="New workspace">New</button>
+            
             {view === "library" && <button className="button button-quiet header-icon-button mobile-ask" onClick={() => setView("ask")} aria-label="Back to chat" title="Back to chat">←</button>}
           </div>
         </header>
@@ -832,14 +832,6 @@ export default function WorkspaceClient() {
                 </details>
                 <button className="button button-quiet heading-new-chat" onClick={() => void createConversation()} disabled={!workspace} aria-label="New chat" title="New chat">＋ <span>New chat</span></button>
               </div>
-            </div>
-            <div className="chat-context">
-              <span className="context-icon">▤</span>
-              <div className="chat-source-summary">
-                <strong>{readyCount} ready {readyCount === 1 ? "source document" : "source documents"}</strong>
-                <small>{selectedDocument ? `Selected: ${selectedDocument.filename}` : `All ready PDFs · ${activeCount} processing`}</small>
-              </div>
-              <button onClick={() => setView("library")}>Manage library <span>↗</span></button>
             </div>
             <div
               className={scrollbarActive ? "messages-area scrollbar-active" : "messages-area"}
