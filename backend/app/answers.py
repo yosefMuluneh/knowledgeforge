@@ -79,7 +79,8 @@ def generate_answer(
             )
 
         logger.warning(
-            "LLM citation validation failed on attempt %d/2; allowed source IDs=%s; returned source IDs=%s",
+            "LLM citation validation failed on attempt %d/2; "
+            "allowed source IDs=%s; returned source IDs=%s",
             attempt + 1,
             allowed_ids,
             cited_ids,
