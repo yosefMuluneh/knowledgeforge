@@ -329,22 +329,7 @@ export default function WorkspaceClient() {
     setSending(true);
     setError("");
     setPendingQuestion({ query, status: "searching" });
-    if (!retry) {
-      setMessages((items) => [
-        ...items,
-        {
-          id: `local-${Date.now()}`,
-          conversation_id: conversationId,
-          sequence_number: items.length + 1,
-          role: "user",
-          content: query,
-          abstained: null,
-          citations: null,
-          created_at: new Date().toISOString(),
-        },
-      ]);
-      setQuestion("");
-    }
+    if (!retry) setQuestion("");
     try {
       let activeConversationId = conversationId;
       if (!activeConversationId) {
@@ -553,6 +538,15 @@ export default function WorkspaceClient() {
                       </div>
                     </article>
                   ))}
+                  {pendingQuestion && (
+                    <article className="message user-message optimistic-question">
+                      <div className="message-avatar">Y</div>
+                      <div className="message-body">
+                        <div className="message-meta"><strong>You</strong><span>Just now</span></div>
+                        <p className="user-message-text">{pendingQuestion.query}</p>
+                      </div>
+                    </article>
+                  )}
                   {pendingQuestion?.status === "searching" && (
                     <article className="message assistant-message pending-answer">
                       <div className="message-avatar">K</div>
