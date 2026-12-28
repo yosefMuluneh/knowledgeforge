@@ -29,6 +29,7 @@ def test_generate(provider):
     body = json.loads(request.data)
 
     assert request.full_url == "https://example.test/v1/chat/completions"
+    assert request.get_header("User-agent") == "knowledgeforge/1.0"
     assert body["model"] == "test-model"
     assert body["messages"] == [
         {"role": "system", "content": "System prompt"},
@@ -150,4 +151,3 @@ def test_provider_includes_optional_request_options():
     assert body["max_completion_tokens"] == 4096
     assert body["reasoning_effort"] == "low"
     assert body["include_reasoning"] is False
-
