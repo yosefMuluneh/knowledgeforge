@@ -16,10 +16,20 @@ class Settings(BaseSettings):
     embedding_model: str = "qwen3-embedding:0.6b"
     embedding_api_key: SecretStr = SecretStr("ollama")
 
+    # Local Ollama is attempted first. A short timeout lets the remote
+    # provider take over instead of tying up the API worker for minutes.
     llm_base_url: str = "http://localhost:11434/v1"
     llm_model: str = ""
     llm_api_key: SecretStr = SecretStr("ollama")
-    llm_timeout: float = 60.0
+    llm_timeout: float = 20.0
+
+    # Optional Groq fallback. It is disabled automatically until an API key
+    # is supplied, so existing local-only installations keep working.
+    llm_fallback_enabled: bool = True
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "llama-3.3-70b-versatile"
+    groq_api_key: SecretStr = SecretStr("")
+    groq_timeout: float = 45.0
 
     reranker_base_url: str = ""
 
