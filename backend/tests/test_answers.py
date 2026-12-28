@@ -54,12 +54,16 @@ def test_insufficient_evidence(sources):
 
 
 @pytest.mark.parametrize("answer", ["Revenue grew.", "Revenue grew [S2]."])
-def test_invalid_citations(sources, answer):
+def test_invalid_citations_return_safe_abstention(sources, answer):
     provider = Mock()
     provider.generate.return_value = answer
 
-    with pytest.raises(ValueError, match="citations"):
-        generate_answer("What changed?", sources, provider)
+    result = generate_answer("What changed?", sources, provider)
+
+    assert result.abstained
+    assert result.answer == ABSTENTION
+    assert result.citations == []
+    assert provider.generate.call_count == 2
 
 
 def test_retries_invalid_citations_with_allowed_source_ids(sources):
