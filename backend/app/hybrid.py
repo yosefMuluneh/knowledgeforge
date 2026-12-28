@@ -76,9 +76,7 @@ def hybrid_search(
     document_id: UUID | None = None,
 ) -> list[dict]:
     candidates = min(100, max(20, limit * 2))
-    semantic = search_chunks(
-        session, workspace_id, query, candidates, provider, document_id
-    )
+    semantic = search_chunks(session, workspace_id, query, candidates, provider, document_id)
     lexical = lexical_search(session, workspace_id, query, candidates, document_id)
     fused = reciprocal_rank_fusion([semantic, lexical], candidates if reranker else limit)
     return rerank(query, fused, reranker, limit) if reranker else fused
