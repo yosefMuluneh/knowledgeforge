@@ -165,6 +165,7 @@ export default function WorkspaceClient() {
   const [question, setQuestion] = useState("");
   const [source, setSource] = useState<{ citation: Citation; chunk: Chunk | null } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshingWorkspace, setRefreshingWorkspace] = useState(false);
   const [workspaceModalOpen, setWorkspaceModalOpen] = useState(false);
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -207,13 +208,26 @@ export default function WorkspaceClient() {
     return () => { cancelled = true; };
   }, []);
 
+  const workspaceLoadRequest = useRef(0);
+
   const loadWorkspaceData = useCallback(async (id: string) => {
-    if (!id) return;
+    const requestId = ++workspaceLoadRequest.current;
+    if (!id) {
+      setDocuments([]);
+      setConversations([]);
+      setConversationId("");
+      setMessages([]);
+      setSelectedDocumentId("");
+      return;
+    }
+
     try {
       const [docs, chats] = await Promise.all([
         api<DocumentItem[]>(`/workspaces/${id}/documents`),
         api<Conversation[]>(`/workspaces/${id}/conversations`),
       ]);
+      if (requestId !== workspaceLoadRequest.current) return;
+
       setDocuments(docs);
       setSelectedDocumentId((current) =>
         current && docs.some((item) => item.id === current && item.status === "completed")
@@ -223,9 +237,29 @@ export default function WorkspaceClient() {
       setConversations(chats);
       setConversationId((current) => current && chats.some((item) => item.id === current) ? current : chats[0]?.id ?? "");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load workspace");
+      if (requestId === workspaceLoadRequest.current) {
+        setError(err instanceof Error ? err.message : "Could not load workspace");
+      }
     }
   }, []);
+
+  useEffect(() => {
+    void loadWorkspaceData(workspaceId);
+    return () => {
+      workspaceLoadRequest.current += 1;
+    };
+  }, [workspaceId, loadWorkspaceData]);
+
+  async function refreshWorkspace() {
+    if (!workspaceId || refreshingWorkspace) return;
+    setRefreshingWorkspace(true);
+    setError("");
+    try {
+      await loadWorkspaceData(workspaceId);
+    } finally {
+      setRefreshingWorkspace(false);
+    }
+  }
 
   useEffect(() => {
     // Document status is the only workspace data that changes in the background.
@@ -477,6 +511,11 @@ export default function WorkspaceClient() {
           <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{workspace?.name ?? "Getting started"}</strong></div>
           <div className="topbar-actions">
             {workspace && <span className="connection-pill"><span /> API connected</span>}
+            {workspace && (
+              <button className="button button-quiet" onClick={() => void refreshWorkspace()} disabled={refreshingWorkspace}>
+                {refreshingWorkspace ? "Refreshing…" : "↻ Refresh"}
+              </button>
+            )}
             <button className="button button-quiet" onClick={() => { setWorkspaceName(""); setWorkspaceModalOpen(true); }}>＋ New workspace</button>
           </div>
         </header>
