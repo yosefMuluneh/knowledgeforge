@@ -196,10 +196,10 @@ def delete_document(
     )
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
-    if document.status == "processing":
+    if document.status in {"pending", "processing"}:
         raise HTTPException(
             status_code=409,
-            detail="This document is being processed. Try deleting it again when processing finishes.",
+            detail="This document is queued or being processed. Try deleting it again when processing finishes.",
         )
 
     storage_key = document.storage_key
