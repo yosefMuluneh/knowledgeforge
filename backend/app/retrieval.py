@@ -20,7 +20,8 @@ def search_chunks(
     vectors = provider.embed([query])
     validate_vectors(vectors, 1)
     distance = DocumentChunk.embedding.cosine_distance(vectors[0]).label("distance")
-    statement = select(
+    statement = (
+        select(
             DocumentChunk.id,
             DocumentChunk.document_id,
             Document.filename,
