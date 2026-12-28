@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Workspace = { id: string; name: string; created_at: string };
+
+const LAST_WORKSPACE_STORAGE_KEY = "knowledgeforge:last-workspace-id";
 type DocumentItem = {
   id: string;
   workspace_id: string;
@@ -232,7 +234,15 @@ export default function WorkspaceClient() {
         const items = await api<Workspace[]>("/workspaces");
         if (cancelled) return;
         setWorkspaces(items);
-        const initialWorkspaceId = items[0]?.id ?? "";
+        let savedWorkspaceId = "";
+        try {
+          savedWorkspaceId = window.localStorage.getItem(LAST_WORKSPACE_STORAGE_KEY) ?? "";
+        } catch {
+          // Continue with the default workspace when browser storage is unavailable.
+        }
+        const initialWorkspaceId = items.some((item) => item.id === savedWorkspaceId)
+          ? savedWorkspaceId
+          : items[0]?.id ?? "";
         setWorkspaceId(initialWorkspaceId);
         await loadWorkspaceData(initialWorkspaceId);
       } catch (err) {
@@ -247,6 +257,15 @@ export default function WorkspaceClient() {
       workspaceLoadRequest.current += 1;
     };
   }, [loadWorkspaceData]);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    try {
+      window.localStorage.setItem(LAST_WORKSPACE_STORAGE_KEY, workspaceId);
+    } catch {
+      // Workspace selection still works when browser storage is unavailable.
+    }
+  }, [workspaceId]);
 
   async function refreshWorkspace() {
     if (!workspaceId || refreshingWorkspace) return;
