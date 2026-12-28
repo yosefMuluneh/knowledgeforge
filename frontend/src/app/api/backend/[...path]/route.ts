@@ -21,8 +21,10 @@ async function forward(request: Request, context: RouteContext) {
       signal: AbortSignal.timeout(300_000),
     });
     const responseHeaders = new Headers();
-    const upstreamType = upstream.headers.get("content-type");
-    if (upstreamType) responseHeaders.set("content-type", upstreamType);
+    for (const name of ["content-type", "content-disposition", "cache-control", "x-content-type-options"]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
+    }
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "TimeoutError";
