@@ -11,15 +11,20 @@ from app.reranking import Reranker, rerank
 from app.retrieval import search_chunks
 
 
-def lexical_search(session: Session, workspace_id: UUID, query: str, limit: int) -> list[dict]:
+def lexical_search(
+    session: Session,
+    workspace_id: UUID,
+    query: str,
+    limit: int,
+    document_id: UUID | None = None,
+) -> list[dict]:
     if not query.strip():
         return []
     config = literal_column("'english'::regconfig")
     vector = func.to_tsvector(config, DocumentChunk.content)
     terms = func.websearch_to_tsquery(config, query)
     rank = func.ts_rank_cd(vector, terms).label("lexical_score")
-    rows = session.execute(
-        select(
+    statement = select(
             DocumentChunk.id,
             DocumentChunk.document_id,
             Document.filename,
@@ -34,8 +39,11 @@ def lexical_search(session: Session, workspace_id: UUID, query: str, limit: int)
             Document.status == "completed",
             vector.op("@@")(terms),
         )
-        .order_by(rank.desc(), DocumentChunk.id)
-        .limit(limit)
+    )
+    if document_id is not None:
+        statement = statement.where(DocumentChunk.document_id == document_id)
+    rows = session.execute(
+        statement.order_by(rank.desc(), DocumentChunk.id).limit(limit)
     ).mappings()
     return [dict(row) for row in rows]
 
@@ -64,9 +72,12 @@ def hybrid_search(
     limit: int,
     provider: EmbeddingProvider,
     reranker: Reranker | None = None,
+    document_id: UUID | None = None,
 ) -> list[dict]:
     candidates = min(100, max(20, limit * 2))
-    semantic = search_chunks(session, workspace_id, query, candidates, provider)
-    lexical = lexical_search(session, workspace_id, query, candidates)
+    semantic = search_chunks(
+        session, workspace_id, query, candidates, provider, document_id
+    )
+    lexical = lexical_search(session, workspace_id, query, candidates, document_id)
     fused = reciprocal_rank_fusion([semantic, lexical], candidates if reranker else limit)
     return rerank(query, fused, reranker, limit) if reranker else fused
