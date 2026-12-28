@@ -26,7 +26,7 @@ explicit statement in the document.
 CITATION REQUIREMENTS:
 - Cite every factual paragraph or bullet with one or more exact source IDs.
 - Use only the exact citation IDs supplied in the user message.
-- Format citations exactly as [S1] or [S1, S2], placed at the end of the
+- Format citations as [S1] or [S1, S2], or the equivalent Unicode form\n  【S1】 or 【S1, S2】, placed at the end of the
   sentence or paragraph they support.
 - Never invent, alter, or omit the brackets around a citation ID.
 - Do not cite a source unless its passage supports the associated claim.
@@ -72,10 +72,10 @@ def generate_answer(
             ""
             if attempt == 0
             else "\nYour previous answer could not be verified because it did not "
-            "contain valid citations. Generate the answer again from the evidence. "
+            "contain a recognized citation. Generate the answer again from the evidence. "
             "Do not return uncited prose: put at least one exact allowed citation "
-            "such as [S1] at the end of every factual paragraph. Do not use any "
-            "source ID outside the allowed list."
+            "such as [S1] or 【S1】 at the end of every factual paragraph. "
+            "Do not use any source ID outside the allowed list."
         )
         answer = provider.generate(
             system=SYSTEM_PROMPT + retry_instruction,
