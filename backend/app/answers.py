@@ -68,8 +68,3 @@ def generate_answer(
 
     raise ValueError("Answer contains missing or invalid citations")
 
-    return GroundedAnswer(
-        answer=answer,
-        abstained=False,
-        citations=[source_map[source_id] for source_id in cited_ids],
-    )
