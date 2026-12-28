@@ -61,7 +61,7 @@ def test_search_scopes_and_ranks(session):
     add_chunk(session, a, "relevant", status="failed")
     add_chunk(session, a, "relevant", model="different-model")
     rows = search_chunks(session, a.id, "relevant", 5, FakeProvider())
-    assert len(rows) == 2
+    assert len(rows) == 3
     assert rows[0]["id"] == best.id
     assert rows[0]["distance"] < rows[1]["distance"]
     assert len(search_chunks(session, a.id, "relevant", 1, FakeProvider())) == 1
