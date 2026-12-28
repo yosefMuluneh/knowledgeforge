@@ -190,24 +190,6 @@ export default function WorkspaceClient() {
   const readyCount = documents.filter((item) => item.status === "completed").length;
   const activeCount = documents.filter((item) => item.status === "pending" || item.status === "processing").length;
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const items = await api<Workspace[]>("/workspaces");
-        if (cancelled) return;
-        setWorkspaces(items);
-        setWorkspaceId((current) => current && items.some((item) => item.id === current) ? current : items[0]?.id ?? "");
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load workspaces");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    void load();
-    return () => { cancelled = true; };
-  }, []);
-
   const workspaceLoadRequest = useRef(0);
 
   const loadWorkspaceData = useCallback(async (id: string) => {
@@ -244,11 +226,27 @@ export default function WorkspaceClient() {
   }, []);
 
   useEffect(() => {
-    void loadWorkspaceData(workspaceId);
+    let cancelled = false;
+    async function load() {
+      try {
+        const items = await api<Workspace[]>("/workspaces");
+        if (cancelled) return;
+        setWorkspaces(items);
+        const initialWorkspaceId = items[0]?.id ?? "";
+        setWorkspaceId(initialWorkspaceId);
+        await loadWorkspaceData(initialWorkspaceId);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load workspaces");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
     return () => {
+      cancelled = true;
       workspaceLoadRequest.current += 1;
     };
-  }, [workspaceId, loadWorkspaceData]);
+  }, [loadWorkspaceData]);
 
   async function refreshWorkspace() {
     if (!workspaceId || refreshingWorkspace) return;
@@ -333,6 +331,7 @@ export default function WorkspaceClient() {
       });
       setWorkspaces((items) => [...items, created]);
       setWorkspaceId(created.id);
+      await loadWorkspaceData(created.id);
       setWorkspaceName("");
       return true;
     } catch (err) {
@@ -470,7 +469,7 @@ export default function WorkspaceClient() {
 
         <div className="workspace-switcher">
           <label htmlFor="workspace-select">WORKSPACE</label>
-          <select id="workspace-select" value={workspaceId} onChange={(event) => { setWorkspaceId(event.target.value); setSelectedDocumentId(""); setPendingQuestion(null); }}>
+          <select id="workspace-select" value={workspaceId} onChange={(event) => { const nextWorkspaceId = event.target.value; setWorkspaceId(nextWorkspaceId); setSelectedDocumentId(""); setPendingQuestion(null); setSource(null); void loadWorkspaceData(nextWorkspaceId); }}>
             {workspaces.length === 0 && <option value="">No workspaces yet</option>}
             {workspaces.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
           </select>
