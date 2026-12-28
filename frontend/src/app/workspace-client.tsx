@@ -36,7 +36,6 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     cache: "no-store",
     headers: {
-      ...(init?.body instanceof FormData ? {} : {}),
       ...(init?.headers ?? {}),
     },
   });
@@ -45,7 +44,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const data = await response.json();
       message = typeof data.detail === "string" ? data.detail : message;
-    } catch {}
+    } catch {
+      // Keep the HTTP status message when the upstream response is not JSON.
+    }
     throw new Error(message);
   }
   if (response.status === 204) return undefined as T;
@@ -293,8 +294,8 @@ export default function WorkspaceClient() {
         </div>
 
         <div className="sidebar-footer">
-          <div className="local-status"><span /> LOCAL KNOWLEDGE BASE</div>
-          <p>Your documents stay in your workspace.</p>
+          <div className="local-status"><span /> WORKSPACE-SCOPED SOURCES</div>
+          <p>Documents and conversations are kept separate by workspace.</p>
         </div>
       </aside>
 
@@ -335,7 +336,16 @@ export default function WorkspaceClient() {
               <div className="stat-card"><span>READY TO SEARCH</span><strong>{readyCount}</strong></div>
               <div className="stat-card"><span>PROCESSING</span><strong>{activeCount}</strong></div>
             </div>
-            <button className="upload-dropzone" onClick={() => fileInput.current?.click()} disabled={uploading}>
+            <button
+              className="upload-dropzone"
+              onClick={() => fileInput.current?.click()}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                void uploadDocument(event.dataTransfer.files[0]);
+              }}
+              disabled={uploading}
+            >
               <span className="upload-symbol">↑</span><strong>{uploading ? "Uploading your PDF…" : "Drop a PDF into your knowledge base"}</strong>
               <span>or click to browse · PDF files up to 10 MB</span>
             </button>
@@ -428,7 +438,9 @@ export default function WorkspaceClient() {
           <aside className="source-panel">
             <div className="source-panel-header"><div><p className="eyebrow">CITATION {source.citation.source_id}</p><h2>Source passage</h2></div><button className="icon-button" onClick={() => setSource(null)} aria-label="Close source">×</button></div>
             <div className="source-document"><div className="pdf-icon">PDF</div><div><strong>{source.citation.filename}</strong><span>Page {source.citation.page_number}</span></div></div>
-            {source.chunk ? <blockquote>{source.chunk.content}</blockquote> : <div className="source-loading">Loading original passage…</div>}
+            {source.chunk
+              ? <blockquote>{source.chunk.content}</blockquote>
+              : <div className="source-loading">{busySource === source.citation.chunk_id ? "Loading original passage…" : "The cited passage is no longer available."}</div>}
             <div className="source-note">This passage was retrieved from the document and used as evidence for the answer.</div>
           </aside>
         </div>
