@@ -40,7 +40,5 @@ def search_chunks(
     )
     if document_id is not None:
         statement = statement.where(DocumentChunk.document_id == document_id)
-    rows = session.execute(
-        statement.order_by(distance, DocumentChunk.id).limit(limit)
-    ).mappings()
+    rows = session.execute(statement.order_by(distance, DocumentChunk.id).limit(limit)).mappings()
     return [dict(row) for row in rows]
