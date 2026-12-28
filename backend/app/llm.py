@@ -1,4 +1,4 @@
-""""LLM provider contract and OpenAI-compatible chat implementations."""
+"""LLM provider contract and OpenAI-compatible chat implementations."""
 
 import json
 import logging
