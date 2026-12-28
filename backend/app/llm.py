@@ -87,7 +87,7 @@ class FallbackLLM:
     def generate(self, *, system: str, user: str) -> str:
         try:
             return self.primary.generate(system=system, user=user)
-        except Exception as primary_error:
+        except (OSError, ValueError, RuntimeError) as primary_error:
             logger.warning(
                 "Primary LLM provider %s failed; trying fallback %s: %s",
                 self.primary.model_id,
@@ -97,7 +97,7 @@ class FallbackLLM:
 
         try:
             return self.fallback.generate(system=system, user=user)
-        except Exception as fallback_error:
+        except (OSError, ValueError, RuntimeError) as fallback_error:
             raise RuntimeError(
                 "Both the local LLM and remote fallback failed. "
                 f"Remote provider error: {fallback_error}"
