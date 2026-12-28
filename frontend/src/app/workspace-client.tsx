@@ -181,6 +181,10 @@ export default function WorkspaceClient() {
     () => workspaces.find((item) => item.id === workspaceId) ?? null,
     [workspaces, workspaceId],
   );
+  const selectedDocument = useMemo(
+    () => documents.find((item) => item.id === selectedDocumentId && item.status === "completed") ?? null,
+    [documents, selectedDocumentId],
+  );
   const readyCount = documents.filter((item) => item.status === "completed").length;
   const activeCount = documents.filter((item) => item.status === "pending" || item.status === "processing").length;
 
