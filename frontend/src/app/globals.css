@@ -137,7 +137,25 @@ h1, h2, p { margin-top: 0; }
 .message-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 .message-meta strong { color: #d5e1e8; font-size: 10px; }
 .message-meta > span { color: #63788c; font-size: 9px; }
-.message-body > p { margin: 9px 0 0; color: #c0ced8; font-size: 12px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message-body > .user-message-text { margin: 9px 0 0; color: #c0ced8; font-size: 12px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.markdown-content { margin-top: 12px; color: #c5d2dc; font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+.markdown-content > :first-child { margin-top: 0; }
+.markdown-content > :last-child { margin-bottom: 0; }
+.markdown-content p { margin: 0 0 13px; color: #c5d2dc; font-size: 12px; line-height: 1.85; }
+.markdown-content h3, .markdown-content h4, .markdown-content h5 { margin: 19px 0 8px; color: #e4edf2; font-family: Manrope, sans-serif; font-weight: 700; line-height: 1.4; }
+.markdown-content h3 { font-size: 16px; }
+.markdown-content h4 { font-size: 14px; }
+.markdown-content h5 { font-size: 12px; }
+.markdown-content strong { color: #e1eee9; font-weight: 700; }
+.markdown-content em { color: #d5e2e9; }
+.markdown-content .answer-list { display: grid; gap: 7px; margin: 5px 0 15px; padding-left: 21px; }
+.markdown-content .answer-list li { padding-left: 3px; line-height: 1.75; }
+.markdown-content .answer-list li::marker { color: #78c9ac; }
+.markdown-content .answer-list .answer-list-nested { margin-left: 17px; color: #afc0cc; }
+.markdown-content hr { margin: 16px 0; border: 0; border-top: 1px solid var(--line); }
+.inline-citation, .inline-citation-text { display: inline-flex; align-items: center; margin: 0 2px; padding: 1px 5px; border: 1px solid rgba(130,226,195,.2); border-radius: 5px; color: #91d7bc; background: rgba(83,153,128,.1); font-size: 9px; font-weight: 700; line-height: 1.5; vertical-align: baseline; }
+.inline-citation { cursor: pointer; }
+.inline-citation:hover { border-color: rgba(130,226,195,.5); background: rgba(83,153,128,.2); }
 .abstain-label { padding: 3px 6px; border: 1px solid rgba(229,188,120,.2); border-radius: 4px; color: #d9b77f !important; font-size: 7px !important; letter-spacing: .7px; }
 .citation-list { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 14px; }
 .citation-label { margin-right: 3px; color: #688095; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
