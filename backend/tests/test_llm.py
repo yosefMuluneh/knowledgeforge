@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from app.llm import OpenAICompatibleLLM
+from app.llm import FallbackLLM, OpenAICompatibleLLM
 
 
 @pytest.fixture
@@ -65,3 +65,51 @@ def test_missing_key(provider):
     provider.api_key = ""
     with pytest.raises(ValueError, match="key"):
         provider.generate(system="System", user="Question")
+
+
+class StubProvider:
+    def __init__(self, model: str, result: str | Exception):
+        self.model = model
+        self.result = result
+        self.calls = 0
+
+    @property
+    def model_id(self):
+        return self.model
+
+    def generate(self, *, system: str, user: str) -> str:
+        self.calls += 1
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+def test_fallback_uses_local_when_it_succeeds():
+    local = StubProvider("ollama:qwen3", "Local answer")
+    remote = StubProvider("groq:llama", "Remote answer")
+    provider = FallbackLLM(local, remote)
+
+    assert provider.generate(system="System", user="Question") == "Local answer"
+    assert local.calls == 1
+    assert remote.calls == 0
+
+
+def test_fallback_uses_groq_when_local_fails():
+    local = StubProvider("ollama:qwen3", TimeoutError("local timed out"))
+    remote = StubProvider("groq:llama", "Remote answer")
+    provider = FallbackLLM(local, remote)
+
+    assert provider.generate(system="System", user="Question") == "Remote answer"
+    assert local.calls == 1
+    assert remote.calls == 1
+
+
+def test_fallback_reports_when_both_providers_fail():
+    local = StubProvider("ollama:qwen3", TimeoutError("local timed out"))
+    remote = StubProvider("groq:llama", RuntimeError("remote unavailable"))
+    provider = FallbackLLM(local, remote)
+
+    with pytest.raises(RuntimeError, match="remote fallback failed"):
+        provider.generate(system="System", user="Question")
+    assert local.calls == 1
+    assert remote.calls == 1
