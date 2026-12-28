@@ -1357,7 +1357,7 @@ h1, h2, p { margin-top: 0; }
 .mobile-source-picker { display: none; min-width: 0; flex: 0 1 128px; }
 .mobile-source-picker .source-menu { width: 100%; }
 .mobile-new-workspace { display: none; }
-.upload-progress { position: relative; padding-right: 38px; }
+.upload-progress { position: relative; }
 .upload-progress-dismiss {
   display: grid;
   flex: 0 0 27px;
