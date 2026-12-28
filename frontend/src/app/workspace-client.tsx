@@ -1,0 +1,438 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+type Workspace = { id: string; name: string; created_at: string };
+type DocumentItem = {
+  id: string;
+  workspace_id: string;
+  filename: string;
+  status: "pending" | "processing" | "completed" | "failed";
+  created_at: string;
+  error_message?: string | null;
+};
+type Conversation = { id: string; workspace_id: string; created_at: string };
+type Citation = {
+  source_id: string;
+  chunk_id: string;
+  document_id: string;
+  filename: string;
+  page_number: number;
+};
+type Message = {
+  id: string;
+  conversation_id: string;
+  sequence_number: number;
+  role: "user" | "assistant";
+  content: string;
+  abstained: boolean | null;
+  citations: Citation[] | null;
+  created_at: string;
+};
+type Chunk = { id: string; document_id: string; page_number: number; chunk_index: number; content: string };
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/backend${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      ...(init?.body instanceof FormData ? {} : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    try {
+      const data = await response.json();
+      message = typeof data.detail === "string" ? data.detail : message;
+    } catch {}
+    throw new Error(message);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+function shortDate(value: string) {
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(value));
+}
+
+function statusLabel(status: DocumentItem["status"]) {
+  return status === "completed" ? "Ready" : status === "processing" ? "Processing" : status === "pending" ? "Queued" : "Failed";
+}
+
+export default function WorkspaceClient() {
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [workspaceId, setWorkspaceId] = useState("");
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversationId, setConversationId] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [view, setView] = useState<"ask" | "library">("ask");
+  const [workspaceName, setWorkspaceName] = useState("");
+  const [question, setQuestion] = useState("");
+  const [source, setSource] = useState<{ citation: Citation; chunk: Chunk | null } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [creatingWorkspace, setCreatingWorkspace] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [busySource, setBusySource] = useState("");
+  const [error, setError] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+
+  const workspace = useMemo(
+    () => workspaces.find((item) => item.id === workspaceId) ?? null,
+    [workspaces, workspaceId],
+  );
+  const readyCount = documents.filter((item) => item.status === "completed").length;
+  const activeCount = documents.filter((item) => item.status === "pending" || item.status === "processing").length;
+
+  const loadWorkspaces = useCallback(async () => {
+    try {
+      const items = await api<Workspace[]>("/workspaces");
+      setWorkspaces(items);
+      setWorkspaceId((current) => current && items.some((item) => item.id === current) ? current : items[0]?.id ?? "");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load workspaces");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadWorkspaces(); }, [loadWorkspaces]);
+
+  const loadWorkspaceData = useCallback(async (id: string) => {
+    if (!id) return;
+    try {
+      const [docs, chats] = await Promise.all([
+        api<DocumentItem[]>(`/workspaces/${id}/documents`),
+        api<Conversation[]>(`/workspaces/${id}/conversations`),
+      ]);
+      setDocuments(docs);
+      setConversations(chats);
+      setConversationId((current) => current && chats.some((item) => item.id === current) ? current : chats[0]?.id ?? "");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load workspace");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceId) {
+      setDocuments([]);
+      setConversations([]);
+      setConversationId("");
+      return;
+    }
+    void loadWorkspaceData(workspaceId);
+    const timer = window.setInterval(() => { void loadWorkspaceData(workspaceId); }, 5000);
+    return () => window.clearInterval(timer);
+  }, [workspaceId, loadWorkspaceData]);
+
+  const loadMessages = useCallback(async (id: string, chatId: string) => {
+    if (!id || !chatId) { setMessages([]); return; }
+    try {
+      setMessages(await api<Message[]>(`/workspaces/${id}/conversations/${chatId}/messages`));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load conversation");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (workspaceId && conversationId) void loadMessages(workspaceId, conversationId);
+    else setMessages([]);
+  }, [workspaceId, conversationId, loadMessages]);
+
+  async function createWorkspace(event: FormEvent) {
+    event.preventDefault();
+    const name = workspaceName.trim();
+    if (!name) return;
+    setCreatingWorkspace(true);
+    setError("");
+    try {
+      const created = await api<Workspace>("/workspaces", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      setWorkspaces((items) => [...items, created]);
+      setWorkspaceId(created.id);
+      setWorkspaceName("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create workspace");
+    } finally {
+      setCreatingWorkspace(false);
+    }
+  }
+
+  async function createConversation() {
+    if (!workspaceId) return;
+    setError("");
+    try {
+      const created = await api<Conversation>(`/workspaces/${workspaceId}/conversations`, { method: "POST" });
+      setConversations((items) => [...items, created]);
+      setConversationId(created.id);
+      setView("ask");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start a conversation");
+    }
+  }
+
+  async function uploadDocument(file?: File) {
+    if (!file || !workspaceId) return;
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      setError("Choose a PDF file.");
+      return;
+    }
+    setUploading(true);
+    setError("");
+    try {
+      await api<DocumentItem>(
+        `/workspaces/${workspaceId}/documents?filename=${encodeURIComponent(file.name)}`,
+        { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file },
+      );
+      await loadWorkspaceData(workspaceId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
+  async function sendQuestion(event: FormEvent) {
+    event.preventDefault();
+    const query = question.trim();
+    if (!query || !workspaceId || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      let activeConversationId = conversationId;
+      if (!activeConversationId) {
+        const created = await api<Conversation>(`/workspaces/${workspaceId}/conversations`, { method: "POST" });
+        activeConversationId = created.id;
+        setConversations((items) => [...items, created]);
+        setConversationId(created.id);
+      }
+      await api(`/workspaces/${workspaceId}/conversations/${activeConversationId}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query, limit: 5, mode: "hybrid", rerank: false }),
+      });
+      setQuestion("");
+      await loadMessages(workspaceId, activeConversationId);
+      await loadWorkspaceData(workspaceId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Answer generation failed");
+    } finally {
+      setSending(false);
+      composer.current?.focus();
+    }
+  }
+
+  async function openSource(citation: Citation) {
+    setBusySource(citation.chunk_id);
+    setSource({ citation, chunk: null });
+    try {
+      const chunks = await api<Chunk[]>(
+        `/workspaces/${workspaceId}/documents/${citation.document_id}/chunks`,
+      );
+      const chunk = chunks.find((item) => item.id === citation.chunk_id) ?? null;
+      setSource({ citation, chunk });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load source passage");
+    } finally {
+      setBusySource("");
+    }
+  }
+
+  if (loading) {
+    return <main className="loading-screen"><div className="brand-mark">K</div><span>Opening your workspace…</span></main>;
+  }
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="/" aria-label="KnowledgeForge home">
+          <span className="brand-mark">K</span>
+          <span>Knowledge<span className="brand-light">Forge</span><small>DOCUMENT INTELLIGENCE</small></span>
+        </a>
+
+        <div className="workspace-switcher">
+          <label htmlFor="workspace-select">WORKSPACE</label>
+          <select id="workspace-select" value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)}>
+            {workspaces.length === 0 && <option value="">No workspaces yet</option>}
+            {workspaces.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
+          </select>
+        </div>
+
+        <div className="side-section-label">YOUR SPACE</div>
+        <nav className="side-nav" aria-label="Workspace navigation">
+          <button className={view === "ask" ? "nav-item active" : "nav-item"} onClick={() => setView("ask")}>
+            <span className="nav-icon">✳</span> Ask your documents
+          </button>
+          <button className={view === "library" ? "nav-item active" : "nav-item"} onClick={() => setView("library")}>
+            <span className="nav-icon">▤</span> Document library
+            <span className="nav-count">{documents.length}</span>
+          </button>
+        </nav>
+
+        <div className="side-divider" />
+        <div className="conversation-heading">
+          <span className="side-section-label">RECENT CONVERSATIONS</span>
+          <button className="icon-button small" onClick={() => void createConversation()} disabled={!workspaceId} aria-label="New conversation">＋</button>
+        </div>
+        <div className="conversation-list">
+          {conversations.length === 0
+            ? <p className="sidebar-empty">Your conversations will appear here.</p>
+            : conversations.slice().reverse().map((chat) => (
+              <button key={chat.id} className={conversationId === chat.id ? "conversation-item selected" : "conversation-item"} onClick={() => { setConversationId(chat.id); setView("ask"); }}>
+                <span className="conversation-dot" />
+                <span>Conversation · {shortDate(chat.created_at)}</span>
+              </button>
+            ))}
+        </div>
+
+        <div className="sidebar-footer">
+          <div className="local-status"><span /> LOCAL KNOWLEDGE BASE</div>
+          <p>Your documents stay in your workspace.</p>
+        </div>
+      </aside>
+
+      <main className="main-panel">
+        <header className="topbar">
+          <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{workspace?.name ?? "Getting started"}</strong></div>
+          <div className="topbar-actions">
+            {workspace && <span className="connection-pill"><span /> API connected</span>}
+            <button className="button button-quiet" onClick={() => setCreatingWorkspace(true)}>＋ New workspace</button>
+          </div>
+        </header>
+
+        {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss error">×</button></div>}
+
+        {!workspace ? (
+          <section className="welcome-screen">
+            <div className="welcome-orbit">✳</div>
+            <p className="eyebrow">YOUR PRIVATE KNOWLEDGE SPACE</p>
+            <h1>Make your documents<br /><em>work for you.</em></h1>
+            <p className="welcome-copy">Create a workspace, add your PDFs, and ask questions with answers grounded in the original pages.</p>
+            <form className="create-workspace-card" onSubmit={createWorkspace}>
+              <label htmlFor="first-workspace">Name your first workspace</label>
+              <div className="inline-form">
+                <input id="first-workspace" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} placeholder="e.g. Research library" maxLength={200} />
+                <button className="button button-primary" disabled={creatingWorkspace || !workspaceName.trim()}>{creatingWorkspace ? "Creating…" : "Create workspace"}</button>
+              </div>
+            </form>
+          </section>
+        ) : view === "library" ? (
+          <section className="content-view">
+            <div className="page-heading">
+              <div><p className="eyebrow">YOUR KNOWLEDGE BASE</p><h1>Document library</h1><p>Manage the source material behind your answers.</p></div>
+              <button className="button button-primary" onClick={() => fileInput.current?.click()} disabled={uploading}>＋ {uploading ? "Uploading…" : "Upload PDF"}</button>
+            </div>
+            <input ref={fileInput} className="visually-hidden" type="file" accept="application/pdf,.pdf" onChange={(event) => void uploadDocument(event.target.files?.[0])} />
+            <div className="stats-row">
+              <div className="stat-card"><span>ALL DOCUMENTS</span><strong>{documents.length}</strong></div>
+              <div className="stat-card"><span>READY TO SEARCH</span><strong>{readyCount}</strong></div>
+              <div className="stat-card"><span>PROCESSING</span><strong>{activeCount}</strong></div>
+            </div>
+            <button className="upload-dropzone" onClick={() => fileInput.current?.click()} disabled={uploading}>
+              <span className="upload-symbol">↑</span><strong>{uploading ? "Uploading your PDF…" : "Drop a PDF into your knowledge base"}</strong>
+              <span>or click to browse · PDF files up to 10 MB</span>
+            </button>
+            <div className="section-title"><h2>All documents</h2><span>{documents.length} {documents.length === 1 ? "file" : "files"}</span></div>
+            {documents.length === 0 ? (
+              <div className="empty-card"><span className="empty-icon">▤</span><strong>No documents yet</strong><p>Upload your first PDF to start building a searchable knowledge base.</p></div>
+            ) : (
+              <div className="document-list">
+                {documents.map((doc) => (
+                  <article className="document-row" key={doc.id}>
+                    <div className="pdf-icon">PDF</div>
+                    <div className="document-details"><strong>{doc.filename}</strong><span>Added {shortDate(doc.created_at)}</span>{doc.status === "failed" && doc.error_message && <small>{doc.error_message}</small>}</div>
+                    <span className={`status-badge status-${doc.status}`}><i />{statusLabel(doc.status)}</span>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : (
+          <section className="chat-view">
+            <div className="chat-heading">
+              <div><p className="eyebrow">EVIDENCE-GROUNDED AI</p><h1>Ask your knowledge.</h1><p>Answers are generated from your uploaded documents, with page-level sources.</p></div>
+              <button className="button button-quiet" onClick={() => void createConversation()}>＋ New chat</button>
+            </div>
+            <div className="chat-context">
+              <span className="context-icon">▤</span>
+              <div><strong>{documents.length} source {documents.length === 1 ? "document" : "documents"}</strong><small>{readyCount} ready · {activeCount} processing</small></div>
+              <button onClick={() => setView("library")}>Manage library <span>↗</span></button>
+            </div>
+            <div className="messages-area">
+              {messages.length === 0 ? (
+                <div className="chat-empty">
+                  <div className="empty-orbit">✳</div>
+                  <h2>Start with a question.</h2>
+                  <p>Ask something about the documents in <strong>{workspace.name}</strong>. Your answer will include sources you can open.</p>
+                  <div className="suggestion-list">
+                    {["Summarize the key ideas in my documents", "What are the main findings?", "Compare the important concepts across sources"].map((suggestion) => (
+                      <button key={suggestion} onClick={() => setQuestion(suggestion)}>{suggestion}<span>↗</span></button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="message-list">
+                  {messages.map((message) => (
+                    <article className={message.role === "user" ? "message user-message" : "message assistant-message"} key={message.id}>
+                      <div className="message-avatar">{message.role === "user" ? "Y" : "K"}</div>
+                      <div className="message-body">
+                        <div className="message-meta"><strong>{message.role === "user" ? "You" : "KnowledgeForge"}</strong><span>{shortDate(message.created_at)}</span>{message.abstained && <span className="abstain-label">INSUFFICIENT EVIDENCE</span>}</div>
+                        <p>{message.content}</p>
+                        {message.citations && message.citations.length > 0 && (
+                          <div className="citation-list">
+                            <span className="citation-label">SOURCES</span>
+                            {message.citations.map((citation) => (
+                              <button key={citation.source_id + citation.chunk_id} className="citation-chip" onClick={() => void openSource(citation)} disabled={busySource === citation.chunk_id}>
+                                <span>{citation.source_id}</span>{citation.filename}<small>p. {citation.page_number}</small>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                  {sending && <div className="thinking-row"><span className="thinking-dots"><i /><i /><i /></span>Searching sources and preparing an answer…</div>}
+                </div>
+              )}
+            </div>
+            <form className="composer" onSubmit={sendQuestion}>
+              <textarea ref={composer} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your documents…" rows={2} maxLength={2000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+              <div className="composer-footer"><span>Answers are grounded in retrieved document passages.</span><button className="button button-primary send-button" disabled={!question.trim() || sending || readyCount === 0}>{sending ? "Thinking…" : "Ask KnowledgeForge"} <span>↗</span></button></div>
+            </form>
+            {readyCount === 0 && <p className="composer-hint">Upload a PDF and wait for processing to finish before asking questions.</p>}
+          </section>
+        )}
+      </main>
+
+      {creatingWorkspace && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreatingWorkspace(false); }}>
+          <form className="modal-card" onSubmit={async (event) => { await createWorkspace(event); setCreatingWorkspace(false); }}>
+            <button type="button" className="modal-close" onClick={() => setCreatingWorkspace(false)} aria-label="Close">×</button>
+            <p className="eyebrow">NEW KNOWLEDGE SPACE</p><h2>Create a workspace</h2><p>Keep documents and conversations organized by project.</p>
+            <label htmlFor="workspace-name">Workspace name</label>
+            <input id="workspace-name" autoFocus value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} placeholder="e.g. Product research" maxLength={200} />
+            <button className="button button-primary modal-submit" disabled={creatingWorkspace || !workspaceName.trim()}>{creatingWorkspace ? "Creating…" : "Create workspace"}</button>
+          </form>
+        </div>
+      )}
+
+      {source && (
+        <div className="source-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSource(null); }}>
+          <aside className="source-panel">
+            <div className="source-panel-header"><div><p className="eyebrow">CITATION {source.citation.source_id}</p><h2>Source passage</h2></div><button className="icon-button" onClick={() => setSource(null)} aria-label="Close source">×</button></div>
+            <div className="source-document"><div className="pdf-icon">PDF</div><div><strong>{source.citation.filename}</strong><span>Page {source.citation.page_number}</span></div></div>
+            {source.chunk ? <blockquote>{source.chunk.content}</blockquote> : <div className="source-loading">Loading original passage…</div>}
+            <div className="source-note">This passage was retrieved from the document and used as evidence for the answer.</div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}
