@@ -573,6 +573,18 @@ export default function WorkspaceClient() {
                     <div className="pdf-icon">PDF</div>
                     <div className="document-details"><strong>{doc.filename}</strong><span>Added {shortDate(doc.created_at)}</span>{doc.status === "failed" && doc.error_message && <small>{doc.error_message}</small>}</div>
                     <span className={`status-badge status-${doc.status}`}><i />{statusLabel(doc.status)}</span>
+                    <a
+                      className="document-open"
+                      href={`/api/backend/workspaces/${workspaceId}/documents/${doc.id}/file`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${doc.filename}`}
+                      title={doc.status === "completed" ? "Open PDF in a new tab" : "Available after processing finishes"}
+                      aria-disabled={doc.status !== "completed"}
+                      onClick={(event) => { if (doc.status !== "completed") event.preventDefault(); }}
+                    >
+                      Open PDF
+                    </a>
                     <button
                       className="document-delete"
                       type="button"
