@@ -144,3 +144,23 @@ def test_ask_restricts_retrieval_to_selected_document(ask_client):
     search.assert_called_once_with(
         session, workspace_id, "When did the project start?", 5, embedding, None, document_id
     )
+
+
+
+def test_ask_rejects_document_that_is_not_ready(ask_client):
+    from types import SimpleNamespace
+
+    client, session, llm, _ = ask_client
+    workspace_id, document_id = uuid4(), uuid4()
+    session.get.side_effect = [
+        Mock(),
+        SimpleNamespace(workspace_id=workspace_id, status="processing"),
+    ]
+
+    response = client.post(
+        f"/workspaces/{workspace_id}/ask",
+        json={"query": "What is in this file?", "document_id": str(document_id)},
+    )
+
+    assert response.status_code == 409
+    llm.generate.assert_not_called()
