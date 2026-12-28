@@ -79,9 +79,7 @@ def test_invalid_upload(
     assert response.status_code == status
 
 
-def test_open_document_pdf_returns_inline_file(
-    upload_client: TestClient, tmp_path: Path
-) -> None:
+def test_open_document_pdf_returns_inline_file(upload_client: TestClient, tmp_path: Path) -> None:
     workspace = upload_client.post("/workspaces", json={"name": "Reader"}).json()
     uploaded = upload_client.post(
         f"/workspaces/{workspace['id']}/documents",
@@ -95,9 +93,7 @@ def test_open_document_pdf_returns_inline_file(
     document.status = "completed"
     session.commit()
 
-    response = upload_client.get(
-        f"/workspaces/{workspace['id']}/documents/{uploaded['id']}/file"
-    )
+    response = upload_client.get(f"/workspaces/{workspace['id']}/documents/{uploaded['id']}/file")
 
     assert response.status_code == 200
     assert response.content == b"%PDF-1.7\\nexample"
@@ -116,9 +112,7 @@ def test_open_document_pdf_rejects_wrong_workspace(upload_client: TestClient) ->
         headers={"content-type": "application/pdf"},
     ).json()
 
-    response = upload_client.get(
-        f"/workspaces/{other['id']}/documents/{uploaded['id']}/file"
-    )
+    response = upload_client.get(f"/workspaces/{other['id']}/documents/{uploaded['id']}/file")
 
     assert response.status_code == 404
 
