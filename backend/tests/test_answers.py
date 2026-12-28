@@ -54,7 +54,7 @@ def test_insufficient_evidence(sources):
     assert result.citations == []
 
 
-@pytest.mark.parametrize("answer", ["Revenue grew.", "Revenue grew [S2]."])
+@pytest.mark.parametrize(\n    "answer",\n    [\n        "Revenue grew.",\n        "Revenue grew [S2].",\n        "Revenue grew 【S2】.",\n    ],\n)
 def test_invalid_citations_return_safe_abstention(sources, answer):
     provider = Mock()
     provider.generate.return_value = answer
@@ -124,5 +124,18 @@ def test_accepts_grouped_citation_ids():
     result = generate_answer("Summarize the results.", sources, provider)
 
     assert result.answer.endswith("[S1, S2].")
+    assert result.citations == sources
+    provider.generate.assert_called_once()
+
+
+
+def test_accepts_unicode_corner_bracket_citations(sources):
+    provider = Mock()
+    provider.generate.return_value = "Aster Analytics is headquartered in Addis Ababa, Ethiopia【S1】."
+
+    result = generate_answer("Where is Aster Analytics headquartered?", sources, provider)
+
+    assert not result.abstained
+    assert result.answer.endswith("【S1】.")
     assert result.citations == sources
     provider.generate.assert_called_once()
