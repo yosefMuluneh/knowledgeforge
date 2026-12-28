@@ -113,6 +113,7 @@ def test_ask_invalid_rerank_mode(ask_client):
     )
     assert response.status_code == 422
 
+
 def test_ask_restricts_retrieval_to_selected_document(ask_client):
     from types import SimpleNamespace
 
@@ -144,6 +145,7 @@ def test_ask_restricts_retrieval_to_selected_document(ask_client):
     search.assert_called_once_with(
         session, workspace_id, "When did the project start?", 5, embedding, None, document_id
     )
+
 
 def test_ask_rejects_document_that_is_not_ready(ask_client):
     from types import SimpleNamespace
