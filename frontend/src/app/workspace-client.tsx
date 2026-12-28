@@ -505,7 +505,7 @@ export default function WorkspaceClient() {
               <button onClick={() => setView("library")}>Manage library <span>↗</span></button>
             </div>
             <div className="messages-area">
-              {messages.length === 0 ? (
+              {messages.length === 0 && !pendingQuestion ? (
                 <div className="chat-empty">
                   <div className="empty-orbit">✳</div>
                   <h2>Start with a question.</h2>
