@@ -24,7 +24,8 @@ def lexical_search(
     vector = func.to_tsvector(config, DocumentChunk.content)
     terms = func.websearch_to_tsquery(config, query)
     rank = func.ts_rank_cd(vector, terms).label("lexical_score")
-    statement = select(
+    statement = (
+        select(
             DocumentChunk.id,
             DocumentChunk.document_id,
             Document.filename,
