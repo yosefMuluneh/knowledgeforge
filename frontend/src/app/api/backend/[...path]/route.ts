@@ -1,0 +1,37 @@
+const backendUrl = () => (process.env.KNOWLEDGEFORGE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+
+type RouteContext = { params: Promise<{ path: string[] }> };
+
+async function forward(request: Request, context: RouteContext) {
+  const { path } = await context.params;
+  const incoming = new URL(request.url);
+  const target = `${backendUrl()}/${path.map(encodeURIComponent).join("/")}${incoming.search}`;
+  const method = request.method;
+  const headers = new Headers();
+  const contentType = request.headers.get("content-type");
+  if (contentType) headers.set("content-type", contentType);
+
+  const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
+  try {
+    const upstream = await fetch(target, {
+      method,
+      headers,
+      body,
+      cache: "no-store",
+      signal: AbortSignal.timeout(120_000),
+    });
+    const responseHeaders = new Headers();
+    const upstreamType = upstream.headers.get("content-type");
+    if (upstreamType) responseHeaders.set("content-type", upstreamType);
+    return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+  } catch {
+    return Response.json(
+      { detail: "KnowledgeForge API is unavailable. Start the FastAPI server and try again." },
+      { status: 502 },
+    );
+  }
+}
+
+export const dynamic = "force-dynamic";
+export const GET = forward;
+export const POST = forward;
