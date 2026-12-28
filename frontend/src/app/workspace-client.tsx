@@ -384,6 +384,7 @@ export default function WorkspaceClient() {
     event.preventDefault();
     const title = conversationTitleDraft.trim();
     if (!workspaceId || !title) return;
+    setError("");
     try {
       const updated = await api<Conversation>(
         `/workspaces/${workspaceId}/conversations/${conversationIdToRename}`,
@@ -401,6 +402,7 @@ export default function WorkspaceClient() {
     const target = conversationToDelete;
     if (!workspaceId || !target || deletingConversationId) return;
     setDeletingConversationId(target.id);
+    setError("");
     try {
       await api<void>(`/workspaces/${workspaceId}/conversations/${target.id}`, { method: "DELETE" });
       const remaining = conversations.filter((item) => item.id !== target.id);
