@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Workspace = { id: string; name: string; created_at: string };
@@ -253,7 +254,7 @@ export default function WorkspaceClient() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="/" aria-label="KnowledgeForge home">
+        <Link className="brand" href="/" aria-label="KnowledgeForge home">
           <span className="brand-mark">K</span>
           <span>Knowledge<span className="brand-light">Forge</span><small>DOCUMENT INTELLIGENCE</small></span>
         </a>
