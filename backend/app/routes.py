@@ -295,7 +295,13 @@ def search_hybrid(
         else:
             reranker = TEIReranker(settings.reranker_base_url) if payload.rerank else None
             rows = hybrid_search(
-                session, workspace_id, query, payload.limit, provider, reranker, payload.document_id
+                session,
+                workspace_id,
+                query,
+                payload.limit,
+                provider,
+                reranker,
+                payload.document_id,
             )
         return [HybridHit(**row) for row in rows]
     except Exception as exc:
@@ -345,7 +351,13 @@ def ask_workspace(
         else:
             reranker = TEIReranker(settings.reranker_base_url) if payload.rerank else None
             hits = hybrid_search(
-                session, workspace_id, query, payload.limit, provider, reranker, payload.document_id
+                session,
+                workspace_id,
+                query,
+                payload.limit,
+                provider,
+                reranker,
+                payload.document_id,
             )
         sources = build_sources(hits)
     except Exception as exc:
