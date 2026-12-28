@@ -283,10 +283,10 @@ def test_message_history_returns_ordered_citations(conversation_client):
 
 
 def test_rename_conversation(conversation_client):
-    client, session, _, _ = conversation_client
-    workspace_id, conversation_id = uuid4(), uuid4()
     from datetime import UTC, datetime
 
+    client, session, _, _ = conversation_client
+    workspace_id, conversation_id = uuid4(), uuid4()
     conversation = Mock(
         id=conversation_id,
         workspace_id=workspace_id,
@@ -354,9 +354,11 @@ def test_first_question_sets_conversation_title(conversation_client):
     session.scalar.side_effect = [conversation, Mock(), 0]
     saved = []
     session.add_all.side_effect = lambda messages: saved.extend(messages)
-    session.flush.side_effect = lambda: [
-        setattr(message, "id", uuid4()) for message in saved
-    ]
+    def assign_message_ids():
+        for message in saved:
+            message.id = uuid4()
+
+    session.flush.side_effect = assign_message_ids
 
     result = AskResponse(answer="Grounded answer.", abstained=False, citations=[])
     with patch("app.routes.ask_workspace", return_value=result):
