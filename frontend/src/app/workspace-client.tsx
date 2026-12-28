@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Workspace = { id: string; name: string; created_at: string };
@@ -100,7 +101,7 @@ function MarkdownContent({ content, citations, onCitationClick }: {
   onCitationClick: (citation: Citation) => void;
 }) {
     .replace(/\\([*_#-])/g, "$1")
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
   let listItems: Array<{ text: string; indent: number; ordered: boolean }> = [];
 
@@ -149,7 +150,7 @@ function MarkdownContent({ content, citations, onCitationClick }: {
   }
   flushParagraph(); flushList();
 
-  return <div className="markdown-content">{blocks.map((block, index) => <React.Fragment key={index}>{block}</React.Fragment>)}</div>;
+  return <div className="markdown-content">{blocks}</div>;
 }
 
 export default function WorkspaceClient() {
