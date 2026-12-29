@@ -207,4 +207,5 @@ def logout(request: Request, response: Response, session: SessionDep):
     response.delete_cookie(
         COOKIE_NAME, path="/", secure=settings.session_cookie_secure, httponly=True, samesite="lax"
     )
+    response.status_code = 204
     return response
