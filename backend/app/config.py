@@ -39,6 +39,15 @@ class Settings(BaseSettings):
     groq_reasoning_effort: str = "low"
 
     reranker_base_url: str = ""
+    auth_enabled: bool = True
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    google_redirect_uri: str = ""
+    session_secret: SecretStr = SecretStr("")
+    session_cookie_secure: bool = True
+    session_ttl_days: int = 30
+    frontend_url: str = ""
+
     ingestion_worker_enabled: bool = False
     ingestion_poll_interval_seconds: float = 3.0
 
