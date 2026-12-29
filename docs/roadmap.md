@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stages 1–5 merged into main. Stage 6 initial implementation is in progress on its feature branch.
+Status: Stages 1–6 merged into main. Free-tier deployment preparation is in progress on `feature/free-tier-deployment`.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -66,28 +66,33 @@ Branch: `feature/grounded-answer-generation`
 - Citation validation checks source identifiers, not factual entailment.
 - Broader answer quality and faithfulness evaluation remains Stage 7.
 
-## 6. Product interface — in progress
+## 6. Product interface — complete
 Branch: `feature/knowledge-workspace`
 
-- [ ] Workspace creation and switching
-- [ ] Document library and PDF upload
-- [ ] Safe document deletion with original-file and indexed-chunk cleanup
-- [ ] Per-document retrieval and chat source filtering
-- [ ] Processing status and failure states
-- [ ] Persistent chat and conversation navigation
-- [ ] Citation viewer with retrieved source passages
-- [ ] Responsive layout and API error handling
-- [ ] Frontend lint, typecheck, production build and live API verification
+- [x] Workspace creation and switching
+- [x] Document library, PDF upload and processing status
+- [x] Safe document deletion with original-file and indexed-chunk cleanup
+- [x] Per-document retrieval and chat source filtering
+- [x] Persistent chat, rename/delete and conversation navigation
+- [x] Citation viewer with retrieved source passages
+- [x] Responsive desktop/mobile layout and API error handling
+- [x] Frontend lint, typecheck, production build and local API verification
+- [x] Merged through PR #3
 
-Initial implementation is being developed on the feature branch. Do not mark the stage complete until local API integration and frontend acceptance checks pass.
-
-## 7. Evaluation, observability and deployment — planned
-Branch: `feature/evaluation-observability`
+## 7. Evaluation, observability and deployment — in progress
+Branch: `feature/free-tier-deployment`
 
 - [ ] Curated benchmark and held-out cases
 - [ ] Recall@K, MRR, faithfulness and citation checks
 - [ ] Latency, token usage and tracing
-- [ ] Reproducible results and deployment documentation
+- [x] S3-compatible persistent PDF storage adapter
+- [x] Gemini hosted embedding provider (1,024 dimensions)
+- [x] Single-process ingestion worker mode for free web hosting
+- [x] Render Docker deployment blueprint and environment documentation
+- [ ] Regenerate `backend/uv.lock` after adding boto3
+- [ ] Implement authentication and workspace ownership before public exposure
+- [ ] Local backend/frontend checks and provider integration tests
+- [ ] Deploy to free providers and run production smoke tests
 
 ## Tracking rules
 
