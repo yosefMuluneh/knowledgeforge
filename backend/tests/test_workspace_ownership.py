@@ -4,7 +4,6 @@ from uuid import uuid4
 from starlette.requests import Request
 
 from app.config import settings
-from app.models import Workspace
 from app.routes import WorkspaceCreate, create_workspace, list_workspaces
 
 
