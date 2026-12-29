@@ -1,5 +1,6 @@
+import AuthGate from "./auth-gate";
 import WorkspaceClient from "./workspace-client";
 
 export default function Home() {
-  return <WorkspaceClient />;
+  return <AuthGate><WorkspaceClient /></AuthGate>;
 }
