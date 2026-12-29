@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.config import settings
+from app.database import get_session
 from app.main import app
 
 
@@ -29,3 +30,16 @@ def test_google_callback_rejects_missing_state_before_database_access(monkeypatc
     with TestClient(app) as client:
         response = client.get("/auth/google/callback?code=abc&state=wrong")
     assert response.status_code == 400
+
+
+def test_logout_returns_no_content_and_clears_session_cookie(monkeypatch):
+    monkeypatch.setattr(settings, "auth_enabled", False)
+    app.dependency_overrides[get_session] = lambda: None
+    try:
+        with TestClient(app) as client:
+            response = client.post("/auth/logout")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 204
+    assert "kf_session=" in response.headers["set-cookie"]
