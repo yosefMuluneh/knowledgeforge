@@ -17,7 +17,8 @@ def search_chunks(
     provider: EmbeddingProvider,
     document_id: UUID | None = None,
 ) -> list[dict]:
-    vectors = provider.embed([query])
+    embed_query = getattr(provider, "embed_query", None)
+    vectors = [embed_query(query)] if callable(embed_query) else provider.embed([query])
     validate_vectors(vectors, 1)
     distance = DocumentChunk.embedding.cosine_distance(vectors[0]).label("distance")
     statement = (
