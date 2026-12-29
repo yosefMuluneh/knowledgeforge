@@ -58,4 +58,4 @@ def test_legacy_mode_keeps_unowned_workspace_behavior(monkeypatch):
 
     assert list_workspaces(make_request(None), session) == []
     statement = session.scalars.call_args.args[0]
-    assert "workspaces.user_id" not in str(statement)
+    assert statement.whereclause is None
