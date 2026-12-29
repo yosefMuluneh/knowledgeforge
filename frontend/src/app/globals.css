@@ -1396,3 +1396,50 @@ h1, h2, p { margin-top: 0; }
   .mobile-workspace-picker .workspace-menu > summary,
   .mobile-source-picker .source-menu > summary { font-size: 8px; }
 }
+
+
+/* Authenticated account controls anchored to the sidebar bottom */
+.sidebar-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-top: auto;
+  padding: 14px 5px 2px;
+  border-top: 1px solid var(--line);
+}
+.sidebar-account-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  overflow: hidden;
+  border: 1px solid rgba(130, 226, 195, .25);
+  border-radius: 50%;
+  color: var(--mint);
+  background: rgba(130, 226, 195, .1);
+  font: 700 12px Manrope, sans-serif;
+}
+.sidebar-account-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sidebar-account-details { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.sidebar-account-details strong, .sidebar-account-details span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar-account-details strong { color: #dce7ed; font-size: 10px; font-weight: 600; }
+.sidebar-account-details span { color: #75899c; font-size: 8px; }
+.sidebar-signout {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: #91a5b5;
+  background: rgba(255,255,255,.025);
+}
+.sidebar-signout:hover { border-color: rgba(229, 139, 123, .35); color: #e9a194; background: rgba(190, 92, 78, .08); }
+.sidebar-signout svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
