@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useContext } from "react";
+import { AuthContext } from "./auth-gate";
 import type { ReactNode } from "react";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -156,6 +158,7 @@ function MarkdownContent({ content, citations, onCitationClick }: {
 }
 
 export default function WorkspaceClient() {
+  const { profile, signOut } = useContext(AuthContext);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [workspaceId, setWorkspaceId] = useState("");
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -635,9 +638,19 @@ export default function WorkspaceClient() {
             ))}
         </div>
 
-        <div className="sidebar-footer">
-          <div className="local-status"><span /> WORKSPACE-SCOPED SOURCES</div>
-          <p>Documents and conversations are kept separate by workspace.</p>
+        <div className="sidebar-account">
+          <div className="sidebar-account-avatar" aria-hidden="true">
+            {profile?.picture_url
+              ? <img src={profile.picture_url} alt="" />
+              : <span>{profile?.name?.trim().charAt(0).toUpperCase() || "U"}</span>}
+          </div>
+          <div className="sidebar-account-details">
+            <strong title={profile?.name || "Account"}>{profile?.name || "Account"}</strong>
+            <span title={profile?.email || ""}>{profile?.email || ""}</span>
+          </div>
+          <button type="button" className="sidebar-signout" onClick={() => void signOut()} aria-label="Sign out" title="Sign out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></svg>
+          </button>
         </div>
       </aside>
 
