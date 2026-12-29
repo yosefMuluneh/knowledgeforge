@@ -74,7 +74,7 @@ class GeminiEmbeddings:
     def model_id(self) -> str:
         return f"google:models/{self.model}:{EMBEDDING_DIMENSIONS}"
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
         if not texts:
             return []
         if not self.api_key:
@@ -84,7 +84,7 @@ class GeminiEmbeddings:
                 {
                     "model": f"models/{self.model}",
                     "content": {"parts": [{"text": text}]},
-                    "taskType": "RETRIEVAL_DOCUMENT",
+                    "taskType": task_type,
                     "outputDimensionality": EMBEDDING_DIMENSIONS,
                 }
                 for text in texts
@@ -105,6 +105,12 @@ class GeminiEmbeddings:
         vectors = [item["values"] for item in data]
         validate_vectors(vectors, len(texts))
         return vectors
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        return self._embed(texts, "RETRIEVAL_DOCUMENT")
+
+    def embed_query(self, query: str) -> list[float]:
+        return self._embed([query], "RETRIEVAL_QUERY")[0]
 
 
 def get_embedding_provider() -> EmbeddingProvider:
