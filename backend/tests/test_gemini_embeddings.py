@@ -30,9 +30,7 @@ def test_gemini_embeddings_batch_request(monkeypatch):
 
     assert len(result) == 1
     assert len(result[0]) == EMBEDDING_DIMENSIONS
-    assert captured["url"].endswith(
-        "/v1beta/models/gemini-embedding-001:batchEmbedContents"
-    )
+    assert captured["url"].endswith("/v1beta/models/gemini-embedding-001:batchEmbedContents")
     assert captured["body"]["requests"][0]["outputDimensionality"] == EMBEDDING_DIMENSIONS
     assert captured["body"]["requests"][0]["taskType"] == "RETRIEVAL_DOCUMENT"
     assert captured["headers"]["X-goog-api-key"] == "test-key"
