@@ -2,16 +2,33 @@
 
 ## Product scope
 
-Users upload PDFs into workspaces, ask questions over selected documents and receive answers with citations resolving to original pages. Begin with text PDFs; OCR and complex table extraction are later experiments.
+KnowledgeForge is a portfolio document-intelligence demo. Users upload synthetic/example PDFs into workspaces, ask questions over selected documents and receive evidence-grounded answers with page-level citations. It is not a production SaaS and must not be used for confidential documents until authentication and workspace ownership are implemented.
 
-## Proposed architecture
+## Application architecture
 
-- Next.js frontend communicates with a FastAPI backend.
-- PostgreSQL stores workspace, document, chunk, conversation and citation metadata; pgvector stores embeddings.
-- Original PDFs live in local storage during development, behind a storage interface.
-- Background workers handle parsing, chunking and embedding; job state is persisted.
-- Retrieval combines dense vector search and PostgreSQL full-text search with reciprocal rank fusion, followed by cross-encoder reranking.
-- Generation receives selected evidence and returns citations to stored chunks. It should abstain when evidence is insufficient.
+- Next.js frontend communicates with a FastAPI backend through the same-origin proxy.
+- PostgreSQL stores workspaces, documents, chunks, conversations and citation metadata; pgvector stores 1,024-dimensional embeddings.
+- Original PDFs use local storage in development and an S3-compatible object store (Cloudflare R2) in the hosted environment.
+- Development runs a standalone ingestion worker. The free Render deployment runs one polling worker thread inside the single API process because free background workers are not available.
+- Retrieval combines dense vector search and PostgreSQL full-text search with reciprocal rank fusion. Cross-encoder reranking remains optional and disabled in the free deployment.
+- Answer generation uses Groq in the hosted environment. Gemini Embedding generates hosted vectors; local development continues to support the OpenAI-compatible Ollama endpoint.
+- Gemini uses RETRIEVAL_DOCUMENT for indexed passages and RETRIEVAL_QUERY for query vectors. Provider/model identity is persisted with each vector; vectors from different embedding models are never mixed.
+
+## Free-tier deployment decisions
+
+- Frontend: Vercel Hobby.
+- API: Render Free Docker web service (512 MB RAM, sleeps after inactivity, ephemeral filesystem).
+- Database: Neon Free PostgreSQL with pgvector.
+- Object storage: Cloudflare R2 Standard.
+- Embeddings: Gemini API.
+- Generation: Groq API.
+- Secrets remain server-side; no provider keys are exposed to browser code.
+
+See [free-tier deployment](free-tier-deployment.md) for provisioning, environment variables, limitations and release checks.
+
+## Security boundary
+
+The current API does not authenticate users or associate workspaces with owners. Workspace IDs are identifiers, not authorization. A public deployment must not contain private documents or personal data. Before opening the app to arbitrary users, add authentication and enforce ownership on every workspace, document, search, conversation, citation and file route. Add request throttling and abuse controls before enabling unrestricted public uploads.
 
 ## Initial experiments
 
