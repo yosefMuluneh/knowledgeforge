@@ -640,9 +640,7 @@ export default function WorkspaceClient() {
 
         <div className="sidebar-account">
           <div className="sidebar-account-avatar" aria-hidden="true">
-            {profile?.picture_url
-              ? <img src={profile.picture_url} alt="" />
-              : <span>{profile?.name?.trim().charAt(0).toUpperCase() || "U"}</span>}
+            {profile?.name?.trim().charAt(0).toUpperCase() || "U"}
           </div>
           <div className="sidebar-account-details">
             <strong title={profile?.name || "Account"}>{profile?.name || "Account"}</strong>
