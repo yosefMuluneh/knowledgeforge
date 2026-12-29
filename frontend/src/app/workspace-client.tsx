@@ -308,37 +308,6 @@ export default function WorkspaceClient() {
     }
   }
 
-  useEffect(() => {
-    // Document status is the only workspace data that changes in the background.
-    // Conversations are refreshed after explicit user actions, not polled.
-    if (!workspaceId || activeCount === 0) return;
-    let cancelled = false;
-    let inFlight = false;
-    async function refreshDocuments() {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const docs = await api<DocumentItem[]>(`/workspaces/${workspaceId}/documents`);
-        if (cancelled) return;
-        setDocuments(docs);
-        setSelectedDocumentId((current) =>
-          current && docs.some((item) => item.id === current && item.status === "completed")
-            ? current
-            : "",
-        );
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not refresh documents");
-      } finally {
-        inFlight = false;
-      }
-    }
-    const timer = window.setInterval(() => { void refreshDocuments(); }, 3000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [workspaceId, activeCount]);
-
   const loadMessages = useCallback(async (id: string, chatId: string) => {
     if (!id || !chatId) { setMessages([]); return; }
     try {
