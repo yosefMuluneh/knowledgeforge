@@ -2,13 +2,11 @@
 
 import argparse
 import logging
-import time
 from threading import Event
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import engine
 from app.ingestion import DocumentStateError, process_document
 from app.models import Document
@@ -51,7 +49,9 @@ def recover_interrupted_documents() -> int:
 def run_worker(stop_event: Event, poll_interval: float = 3.0) -> None:
     recovered = recover_interrupted_documents()
     if recovered:
-        logger.warning("Requeued %d document(s) interrupted by a previous process", recovered)
+        logger.warning(
+            "Requeued %d document(s) interrupted by a previous process", recovered
+        )
     while not stop_event.is_set():
         try:
             processed = process_next_document()
