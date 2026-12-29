@@ -59,7 +59,7 @@ See the root `.env.example` for local defaults and the cloud variables required 
 
 ## Known release blockers
 
-- **Authentication and workspace ownership are not implemented.** Current API routes allow anonymous workspace, document, conversation, upload, and delete operations. Do not expose real or private documents. Before opening this deployment to arbitrary visitors, implement authentication and enforce user ownership on every workspace-scoped route. A portfolio demo must use synthetic documents only until then.
+- Google authentication and workspace ownership are implemented in the authentication branch. Complete the Google Cloud and Render environment configuration below before enabling the feature on the hosted deployment. Rate limiting, upload quotas, and abuse controls are still recommended before unrestricted public use.
 - Free services are not suitable for sensitive or important documents. Free service restarts can interrupt ingestion; the persisted pending job will be retried when the service is active again. Original PDFs share Neon storage with extracted content and embeddings.
 - Gemini, Groq, Neon, Render, and Vercel free allowances and terms can change. Free usage is not an unconditional guarantee of zero charges.
 - There is no managed backup/restore guarantee in this architecture. Keep a local export of any data that matters.
@@ -71,4 +71,42 @@ See the root `.env.example` for local defaults and the cloud variables required 
 3. Restart/redeploy the API and confirm the original PDF still opens from Neon after the API restarts.
 4. Verify lexical and semantic search, citations, source passages, and PDF viewing.
 5. Confirm a failed or interrupted ingestion remains recoverable.
-6. Verify that anonymous users cannot access another user's data before public launch.
+6. Verify that unauthenticated requests are rejected and that a second Google account cannot access the first account's workspaces, PDFs, searches, or conversations.
+
+## Google authentication and user isolation
+
+The API now requires authentication by default (`AUTH_ENABLED=true`). Configure a Google OAuth 2.0 Web application client in Google Cloud. Add the exact redirect URI `https://<your-vercel-domain>/api/backend/auth/google/callback` to the authorized redirect URIs. The Next.js same-origin backend proxy forwards the session cookie and OAuth callback to Render; do not register the Render callback URL directly.
+
+Set these Render environment variables:
+
+- `GOOGLE_CLIENT_ID`: OAuth client ID.
+- `GOOGLE_CLIENT_SECRET`: OAuth client secret (secret; never put this in Vercel).
+- `GOOGLE_REDIRECT_URI`: exact Vercel callback URL above.
+- `SESSION_SECRET`: random secret of at least 32 characters (Render blueprint generates one).
+- `AUTH_ENABLED=true`, `SESSION_COOKIE_SECURE=true`, `SESSION_TTL_DAYS=30`.
+- `FRONTEND_URL`: canonical Vercel frontend origin, e.g. `https://<your-vercel-domain>`.
+
+Google requests only OpenID Connect `openid email profile` scopes; it does not request Gmail access. OAuth uses state, nonce, and PKCE (S256); Google ID tokens are verified using Google's signing keys and audience validation. Sessions are opaque random tokens; only SHA-256 hashes are stored in PostgreSQL. Cookies are HTTP-only, Secure in production, SameSite=Lax, and host-only. Logout revokes the server-side session.
+
+Every `/workspaces` API request requires a valid session. Workspace IDs are checked against the authenticated owner before any workspace-scoped document, PDF, search, or conversation operation. Existing workspaces with no owner are intentionally not assigned to the first person who signs in; they remain inaccessible until an administrator deliberately assigns them. This avoids leaking the previous anonymous demo data. The migration does not delete existing document data.
+
+For local development, use `SESSION_COOKIE_SECURE=false`, a local `FRONTEND_URL`, and a redirect URI such as `http://localhost:3000/api/backend/auth/google/callback`. Never use the insecure cookie setting in production.
+
+### Preserving the existing demo workspace
+
+The migration intentionally does not assign legacy anonymous workspaces to an arbitrary first registrant. After the first intended account signs in, identify its user ID and the existing unowned workspace IDs with:
+
+```sql
+SELECT id, email FROM users ORDER BY created_at;
+SELECT id, name FROM workspaces WHERE user_id IS NULL ORDER BY created_at;
+```
+
+Then explicitly assign only the intended demo workspace(s):
+
+```sql
+UPDATE workspaces
+SET user_id = '<verified-user-uuid>'
+WHERE id = '<intended-workspace-uuid>' AND user_id IS NULL;
+```
+
+Do not assign every unowned workspace without reviewing its contents. Documents and conversations inherit access through their workspace.
