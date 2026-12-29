@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useState, type ReactNode } from "react";
 
-type Profile = { id: string; email: string; name: string; picture_url: string | null };
+export type Profile = { id: string; email: string; name: string; picture_url: string | null };
+export const AuthContext = createContext<{ profile: Profile | null; signOut: () => Promise<void> }>({ profile: null, signOut: async () => {} });
 type Status = "loading" | "signed-out" | "signed-in" | "error";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
@@ -77,8 +78,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     </section></main>;
   }
 
-  return <div className="authenticated-shell">
-    <div className="account-bar"><span title={profile?.email}>{profile?.name}</span><button type="button" onClick={() => void signOut()}>Sign out</button></div>
-    {children}
-  </div>;
+  return <AuthContext.Provider value={{ profile, signOut }}>
+    <div className="authenticated-shell">{children}</div>
+  </AuthContext.Provider>;
 }
