@@ -11,7 +11,7 @@ from app.main import app
 from app.models import Document, Workspace
 from app.pdf import PdfPage
 from app.storage import LocalDocumentStorage
-from app.worker import process_next_document
+from app.worker import process_next_document, recover_interrupted_documents
 
 
 class FakeProvider:
@@ -56,6 +56,11 @@ def test_worker_and_status(tmp_path: Path, monkeypatch):
                             ).status_code
                             == 404
                         )
+
+                        document.status = "processing"
+                        session.commit()
+                        assert recover_interrupted_documents() == 1
+                        assert document.status == "pending"
                 finally:
                     app.dependency_overrides.clear()
         finally:
