@@ -32,9 +32,7 @@ def test_discovery_and_workspace_isolation(session):
     session.add(chunk)
     session.flush()
 
-    request = Request(
-        {"type": "http", "method": "GET", "path": "/workspaces", "headers": []}
-    )
+    request = Request({"type": "http", "method": "GET", "path": "/workspaces", "headers": []})
     assert a.id in {w.id for w in list_workspaces(request, session)}
     assert [d.id for d in list_documents(a.id, session)] == [doc.id]
     assert list_documents(b.id, session) == []

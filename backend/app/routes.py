@@ -120,7 +120,9 @@ def list_chunks(workspace_id: UUID, document_id: UUID, session: SessionDep) -> l
 
 
 @router.post("/workspaces", status_code=201, response_model=WorkspaceResponse)
-def create_workspace(payload: WorkspaceCreate, request: Request, session: SessionDep) -> WorkspaceResponse:
+def create_workspace(
+    payload: WorkspaceCreate, request: Request, session: SessionDep
+) -> WorkspaceResponse:
     name = payload.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="Workspace name cannot be blank")

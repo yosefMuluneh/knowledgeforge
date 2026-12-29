@@ -10,9 +10,7 @@ from app.routes import WorkspaceCreate, create_workspace, list_workspaces
 
 
 def make_request(user_id):
-    request = Request(
-        {"type": "http", "method": "POST", "path": "/workspaces", "headers": []}
-    )
+    request = Request({"type": "http", "method": "POST", "path": "/workspaces", "headers": []})
     request.state.user_id = user_id
     return request
 
