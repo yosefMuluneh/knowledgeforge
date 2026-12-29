@@ -37,7 +37,7 @@ def test_worker_and_status(tmp_path: Path, monkeypatch):
                 session.add(document)
                 session.commit()
                 monkeypatch.setattr("app.worker.Session", lambda engine: nullcontext(session))
-                monkeypatch.setattr("app.worker.settings.storage_root", tmp_path)
+                monkeypatch.setattr("app.worker.get_document_storage", lambda: storage)
                 monkeypatch.setattr(
                     "app.ingestion.extract_pdf_pages", lambda _: [PdfPage(1, "Text")]
                 )
