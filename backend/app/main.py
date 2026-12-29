@@ -1,11 +1,37 @@
+from contextlib import asynccontextmanager
+from threading import Event, Thread
+
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.config import settings
 from app.database import engine
 from app.routes import router
+from app.worker import run_worker
 
-app = FastAPI(title="KnowledgeForge API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    stop_event = Event()
+    worker = None
+    if settings.ingestion_worker_enabled:
+        worker = Thread(
+            target=run_worker,
+            args=(stop_event, settings.ingestion_poll_interval_seconds),
+            name="knowledgeforge-ingestion",
+            daemon=True,
+        )
+        worker.start()
+    try:
+        yield
+    finally:
+        stop_event.set()
+        if worker is not None:
+            worker.join(timeout=5)
+
+
+app = FastAPI(title="KnowledgeForge API", version="0.1.0", lifespan=lifespan)
 app.include_router(router)
 
 
