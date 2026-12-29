@@ -63,11 +63,12 @@ class PostgresDocumentStorage:
         return key
 
     def save(self, key: str, content: bytes) -> None:
+        statement = insert(document_files).values(
+            storage_key=self._validate_key(key),
+            content=content,
+        )
         with self.engine.begin() as connection:
-            connection.execute(insert(document_files).values(
-                storage_key=self._validate_key(key),
-                content=content,
-            ))
+            connection.execute(statement)
 
     def read(self, key: str) -> bytes:
         with self.engine.connect() as connection:

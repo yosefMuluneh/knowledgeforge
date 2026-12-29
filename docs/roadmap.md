@@ -80,7 +80,7 @@ Branch: `feature/knowledge-workspace`
 - [x] Merged through PR #3
 
 ## 7. Evaluation, observability and deployment — in progress
-Branch: `feature/free-tier-deployment`
+Branch: `feature/neon-document-storage`
 
 - [ ] Curated benchmark and held-out cases
 - [ ] Recall@K, MRR, faithfulness and citation checks

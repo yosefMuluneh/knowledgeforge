@@ -14,7 +14,9 @@ def upgrade() -> None:
         "document_files",
         sa.Column("storage_key", sa.String(length=500), primary_key=True),
         sa.Column("content", sa.LargeBinary(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
     )
 
 
