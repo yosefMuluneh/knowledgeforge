@@ -81,8 +81,12 @@ def validate_document_filter(
 
 
 @router.get("/workspaces", response_model=list[WorkspaceResponse])
-def list_workspaces(session: SessionDep) -> list[Workspace]:
-    return list(session.scalars(select(Workspace).order_by(Workspace.created_at, Workspace.id)))
+def list_workspaces(request: Request, session: SessionDep) -> list[Workspace]:
+    statement = select(Workspace).order_by(Workspace.created_at, Workspace.id)
+    user_id = getattr(request.state, "user_id", None)
+    if settings.auth_enabled:
+        statement = statement.where(Workspace.user_id == user_id)
+    return list(session.scalars(statement))
 
 
 @router.get("/workspaces/{workspace_id}/documents", response_model=list[DocumentResponse])
@@ -116,11 +120,12 @@ def list_chunks(workspace_id: UUID, document_id: UUID, session: SessionDep) -> l
 
 
 @router.post("/workspaces", status_code=201, response_model=WorkspaceResponse)
-def create_workspace(payload: WorkspaceCreate, session: SessionDep) -> WorkspaceResponse:
+def create_workspace(payload: WorkspaceCreate, request: Request, session: SessionDep) -> WorkspaceResponse:
     name = payload.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="Workspace name cannot be blank")
-    workspace = Workspace(name=name)
+    user_id = getattr(request.state, "user_id", None)
+    workspace = Workspace(name=name, user_id=user_id if settings.auth_enabled else None)
     session.add(workspace)
     session.commit()
     return WorkspaceResponse(id=workspace.id, name=workspace.name, created_at=workspace.created_at)
