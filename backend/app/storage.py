@@ -3,6 +3,9 @@
 from pathlib import Path
 from typing import Protocol
 
+from sqlalchemy import Column, LargeBinary, MetaData, String, Table, delete, insert, select
+from sqlalchemy.engine import Engine
+
 
 class DocumentStorage(Protocol):
     def save(self, key: str, content: bytes) -> None: ...
@@ -36,6 +39,54 @@ class LocalDocumentStorage:
 
     def delete(self, key: str) -> None:
         self._path(key).unlink(missing_ok=True)
+
+
+document_files = Table(
+    "document_files",
+    MetaData(),
+    Column("storage_key", String(500), primary_key=True),
+    Column("content", LargeBinary, nullable=False),
+)
+
+
+class PostgresDocumentStorage:
+    """Persist original PDF bytes in PostgreSQL for hosts with ephemeral filesystems."""
+
+    def __init__(self, engine: Engine) -> None:
+        self.engine = engine
+
+    @staticmethod
+    def _validate_key(key: str) -> str:
+        relative = Path(key)
+        if not key or relative.is_absolute() or ".." in relative.parts or key == ".":
+            raise ValueError("Storage key must be a relative path without traversal")
+        return key
+
+    def save(self, key: str, content: bytes) -> None:
+        with self.engine.begin() as connection:
+            connection.execute(insert(document_files).values(
+                storage_key=self._validate_key(key),
+                content=content,
+            ))
+
+    def read(self, key: str) -> bytes:
+        with self.engine.connect() as connection:
+            content = connection.execute(
+                select(document_files.c.content).where(
+                    document_files.c.storage_key == self._validate_key(key)
+                )
+            ).scalar_one_or_none()
+        if content is None:
+            raise FileNotFoundError(key)
+        return bytes(content)
+
+    def delete(self, key: str) -> None:
+        with self.engine.begin() as connection:
+            connection.execute(
+                delete(document_files).where(
+                    document_files.c.storage_key == self._validate_key(key)
+                )
+            )
 
 
 class S3DocumentStorage:
@@ -93,6 +144,10 @@ def get_document_storage() -> DocumentStorage:
 
     if settings.storage_backend == "local":
         return LocalDocumentStorage(settings.storage_root)
+    if settings.storage_backend == "postgres":
+        from app.database import engine
+
+        return PostgresDocumentStorage(engine)
     if settings.storage_backend == "s3":
         return S3DocumentStorage(
             endpoint_url=settings.s3_endpoint_url,

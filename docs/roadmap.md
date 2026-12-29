@@ -1,6 +1,6 @@
 # KnowledgeForge roadmap
 
-Status: Stages 1–6 merged into main. Free-tier deployment preparation is in progress on `feature/free-tier-deployment`.
+Status: Stages 1–6 merged into main. Free-tier deployment preparation is in progress on `feature/neon-document-storage`.
 
 ## 1. Project foundation — complete
 Branch: `feature/project-foundation`
@@ -85,14 +85,14 @@ Branch: `feature/free-tier-deployment`
 - [ ] Curated benchmark and held-out cases
 - [ ] Recall@K, MRR, faithfulness and citation checks
 - [ ] Latency, token usage and tracing
-- [x] S3-compatible persistent PDF storage adapter
+- [x] PostgreSQL-backed persistent PDF storage adapter for hosted deployments
 - [x] Gemini hosted embedding provider (1,024 dimensions)
 - [x] Single-process ingestion worker mode for free web hosting
 - [x] Render Docker deployment blueprint and environment documentation
-- [x] Regenerate and commit `backend/uv.lock` after adding boto3
+- [x] Hosted storage uses the existing SQLAlchemy/PostgreSQL dependencies
 - [ ] Implement authentication and workspace ownership before public exposure
 - [x] Local backend/frontend checks and Docker image build
-- [ ] Live Gemini/R2 provider integration tests and hosted deployment smoke tests
+- [ ] Live Gemini provider integration tests and hosted deployment smoke tests
 - [ ] Deploy to free providers and run production smoke tests
 
 ## Tracking rules
@@ -142,3 +142,5 @@ Use pnpm exclusively for Node.js dependencies and scripts, and uv for Python env
 ## Dependency refresh
 
 Foundation dependencies refreshed to current stable lines before initial local installation. Resolve and verify with pnpm and uv; commit lockfiles after successful checks. TypeScript is constrained to the version range supported by the Next.js ESLint configuration.
+
+- Replaced the hosted R2 requirement with PostgreSQL-backed PDF storage so the demo does not require a separate object-storage account or payment card. Original PDF bytes now persist in Neon alongside metadata and embeddings; monitor the shared database storage quota.

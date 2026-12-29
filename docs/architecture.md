@@ -8,7 +8,7 @@ KnowledgeForge is a portfolio document-intelligence demo. Users upload synthetic
 
 - Next.js frontend communicates with a FastAPI backend through the same-origin proxy.
 - PostgreSQL stores workspaces, documents, chunks, conversations and citation metadata; pgvector stores 1,024-dimensional embeddings.
-- Original PDFs use local storage in development and an S3-compatible object store (Cloudflare R2) in the hosted environment.
+- Original PDFs use local storage in development and a PostgreSQL `BYTEA`-backed `document_files` table in the hosted environment.
 - Development runs a standalone ingestion worker. The free Render deployment runs one polling worker thread inside the single API process because free background workers are not available.
 - Retrieval combines dense vector search and PostgreSQL full-text search with reciprocal rank fusion. Cross-encoder reranking remains optional and disabled in the free deployment.
 - Answer generation uses Groq in the hosted environment. Gemini Embedding generates hosted vectors; local development continues to support the OpenAI-compatible Ollama endpoint.
@@ -19,7 +19,7 @@ KnowledgeForge is a portfolio document-intelligence demo. Users upload synthetic
 - Frontend: Vercel Hobby.
 - API: Render Free Docker web service (512 MB RAM, sleeps after inactivity, ephemeral filesystem).
 - Database: Neon Free PostgreSQL with pgvector.
-- Object storage: Cloudflare R2 Standard.
+- Original PDF storage: Neon PostgreSQL (`BYTEA`), avoiding a separate object-storage provider.
 - Embeddings: Gemini API.
 - Generation: Groq API.
 - Secrets remain server-side; no provider keys are exposed to browser code.

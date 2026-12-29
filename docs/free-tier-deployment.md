@@ -7,7 +7,7 @@ This is a portfolio/demo deployment, not a production SaaS service. The intended
 - **Frontend:** Vercel Hobby, connected to the GitHub repository.
 - **API:** Render free Docker web service, defined in `render.yaml`.
 - **Database:** Neon Free PostgreSQL with pgvector enabled.
-- **Original PDFs:** Cloudflare R2 Standard bucket using its S3-compatible API.
+- **Original PDFs:** stored as binary data in Neon PostgreSQL; no separate object-storage account is required.
 - **Embeddings:** Gemini API `gemini-embedding-001`, configured to return 1,024 dimensions to match the existing pgvector schema.
 - **Answer generation:** Groq API using the OpenAI-compatible endpoint.
 - **Ingestion:** one polling thread inside the single Render web-service process. The service must run one Uvicorn worker.
@@ -23,15 +23,9 @@ This is a portfolio/demo deployment, not a production SaaS service. The intended
 
 Neon Free currently includes 100 CU-hours per project/month, 1 GB database storage per project, 5 GB monthly public transfer, and scale-to-zero after five minutes of inactivity. Check the current plan limits before launch.
 
-### Cloudflare R2
+### PDF storage
 
-1. Create an R2 Standard bucket.
-2. Create an R2 API token with object read/write permissions scoped to that bucket.
-3. Set `S3_ENDPOINT_URL` to `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
-4. Set `S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` in Render.
-5. Do not expose R2 credentials in frontend variables.
-
-R2's published free allowance includes 10 GB-month storage, 1 million Class A operations, 10 million Class B operations, and free egress for Standard storage. Usage beyond the allowance can be billed; configure account-level billing controls and monitor usage.
+The hosted deployment sets `STORAGE_BACKEND=postgres`. Original PDF bytes are stored in the `document_files` table in the same Neon database as document metadata, chunks and embeddings. This keeps files persistent across Render restarts without a separate object-storage provider or credentials. PDFs, extracted content and embeddings all consume the Neon database storage allowance, so keep the demo corpus small and monitor usage.
 
 ### Gemini and Groq
 
@@ -43,9 +37,9 @@ Gemini API data-handling terms depend on the Google Cloud project's billing stat
 
 ### Render
 
-1. Connect the GitHub repository and select the `feature/free-tier-deployment` branch for initial validation.
+1. Connect the GitHub repository and select the `main` branch after the deployment-preparation PR is merged.
 2. Use the repository's `render.yaml` blueprint.
-3. Set the external secrets listed above.
+3. Set `DATABASE_URL`, `GEMINI_API_KEY` and `LLM_API_KEY`. The blueprint sets `STORAGE_BACKEND=postgres`; no R2 credentials are needed.
 4. Deploy and check `/health/ready`.
 5. Confirm the logs show the ingestion worker starting and the database connection succeeding.
 
@@ -66,15 +60,15 @@ See the root `.env.example` for local defaults and the cloud variables required 
 ## Known release blockers
 
 - **Authentication and workspace ownership are not implemented.** Current API routes allow anonymous workspace, document, conversation, upload, and delete operations. Do not expose real or private documents. Before opening this deployment to arbitrary visitors, implement authentication and enforce user ownership on every workspace-scoped route. A portfolio demo must use synthetic documents only until then.
-- Free services are not suitable for sensitive or important documents. Free service restarts can interrupt ingestion; the persisted pending job will be retried when the service is active again.
-- R2, Gemini, Groq, Neon, Render, and Vercel free allowances and terms can change. Free usage is not an unconditional guarantee of zero charges.
+- Free services are not suitable for sensitive or important documents. Free service restarts can interrupt ingestion; the persisted pending job will be retried when the service is active again. Original PDFs share Neon storage with extracted content and embeddings.
+- Gemini, Groq, Neon, Render, and Vercel free allowances and terms can change. Free usage is not an unconditional guarantee of zero charges.
 - There is no managed backup/restore guarantee in this architecture. Keep a local export of any data that matters.
 
 ## Release smoke tests
 
 1. Apply migrations and verify readiness.
 2. Upload a small synthetic PDF and confirm it reaches `completed`.
-3. Restart/redeploy the API and confirm the original PDF still opens from R2.
+3. Restart/redeploy the API and confirm the original PDF still opens from Neon after the API restarts.
 4. Verify lexical and semantic search, citations, source passages, and PDF viewing.
 5. Confirm a failed or interrupted ingestion remains recoverable.
 6. Verify that anonymous users cannot access another user's data before public launch.
