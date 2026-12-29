@@ -36,3 +36,69 @@ class LocalDocumentStorage:
 
     def delete(self, key: str) -> None:
         self._path(key).unlink(missing_ok=True)
+
+
+class S3DocumentStorage:
+    """S3-compatible object storage, including Cloudflare R2."""
+
+    def __init__(
+        self,
+        *,
+        endpoint_url: str,
+        bucket: str,
+        access_key_id: str,
+        secret_access_key: str,
+        region: str = "auto",
+    ) -> None:
+        if not all((endpoint_url, bucket, access_key_id, secret_access_key)):
+            raise ValueError("S3 storage requires endpoint, bucket, access key, and secret key")
+        try:
+            import boto3
+        except ImportError as exc:
+            raise RuntimeError("Install boto3 to use S3-compatible document storage") from exc
+
+        self.bucket = bucket
+        self.client = boto3.client(
+            "s3",
+            endpoint_url=endpoint_url,
+            aws_access_key_id=access_key_id,
+            aws_secret_access_key=secret_access_key,
+            region_name=region,
+        )
+
+    @staticmethod
+    def _validate_key(key: str) -> str:
+        if not key or key.startswith("/") or ".." in Path(key).parts:
+            raise ValueError("Storage key must be a relative object key without traversal")
+        return key
+
+    def save(self, key: str, content: bytes) -> None:
+        self.client.put_object(
+            Bucket=self.bucket,
+            Key=self._validate_key(key),
+            Body=content,
+            ContentType="application/pdf",
+        )
+
+    def read(self, key: str) -> bytes:
+        response = self.client.get_object(Bucket=self.bucket, Key=self._validate_key(key))
+        return response["Body"].read()
+
+    def delete(self, key: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=self._validate_key(key))
+
+
+def get_document_storage() -> DocumentStorage:
+    from app.config import settings
+
+    if settings.storage_backend == "local":
+        return LocalDocumentStorage(settings.storage_root)
+    if settings.storage_backend == "s3":
+        return S3DocumentStorage(
+            endpoint_url=settings.s3_endpoint_url,
+            bucket=settings.s3_bucket,
+            access_key_id=settings.s3_access_key_id.get_secret_value(),
+            secret_access_key=settings.s3_secret_access_key.get_secret_value(),
+            region=settings.s3_region,
+        )
+    raise ValueError(f"Unsupported storage backend: {settings.storage_backend}")
