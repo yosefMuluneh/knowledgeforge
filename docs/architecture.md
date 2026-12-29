@@ -2,7 +2,7 @@
 
 ## Product scope
 
-KnowledgeForge is a portfolio document-intelligence demo. Users upload synthetic/example PDFs into workspaces, ask questions over selected documents and receive evidence-grounded answers with page-level citations. It is not a production SaaS and must not be used for confidential documents until authentication and workspace ownership are implemented.
+KnowledgeForge is a portfolio document-intelligence application. Users authenticate with Google OpenID Connect, create private workspaces, upload PDFs, and receive evidence-grounded answers with page-level citations. The current free-tier deployment still has operational limitations and should not be used for confidential documents.
 
 ## Application architecture
 
@@ -28,7 +28,7 @@ See [free-tier deployment](free-tier-deployment.md) for provisioning, environmen
 
 ## Security boundary
 
-The current API does not authenticate users or associate workspaces with owners. Workspace IDs are identifiers, not authorization. A public deployment must not contain private documents or personal data. Before opening the app to arbitrary users, add authentication and enforce ownership on every workspace, document, search, conversation, citation and file route. Add request throttling and abuse controls before enabling unrestricted public uploads.
+The API authenticates requests with revocable server-side sessions established through Google OpenID Connect. Workspace ownership is enforced before workspace-scoped document, file, search, and conversation routes execute. Existing legacy workspaces remain unowned until explicitly assigned by an administrator. Request throttling, quotas, and abuse controls remain recommended before unrestricted public uploads.
 
 ## Initial experiments
 
