@@ -89,9 +89,10 @@ Branch: `feature/free-tier-deployment`
 - [x] Gemini hosted embedding provider (1,024 dimensions)
 - [x] Single-process ingestion worker mode for free web hosting
 - [x] Render Docker deployment blueprint and environment documentation
-- [ ] Regenerate `backend/uv.lock` after adding boto3
+- [x] Regenerate and commit `backend/uv.lock` after adding boto3
 - [ ] Implement authentication and workspace ownership before public exposure
-- [ ] Local backend/frontend checks and provider integration tests
+- [x] Local backend/frontend checks and Docker image build
+- [ ] Live Gemini/R2 provider integration tests and hosted deployment smoke tests
 - [ ] Deploy to free providers and run production smoke tests
 
 ## Tracking rules
