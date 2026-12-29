@@ -5,7 +5,7 @@ import logging
 import time
 from threading import Event
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -36,7 +36,22 @@ def process_next_document() -> bool:
         return True
 
 
+def recover_interrupted_documents() -> int:
+    """Requeue documents left in processing state by a terminated free instance."""
+    with Session(engine) as session:
+        result = session.execute(
+            update(Document)
+            .where(Document.status == "processing")
+            .values(status="pending", error_message=None)
+        )
+        session.commit()
+        return result.rowcount or 0
+
+
 def run_worker(stop_event: Event, poll_interval: float = 3.0) -> None:
+    recovered = recover_interrupted_documents()
+    if recovered:
+        logger.warning("Requeued %d document(s) interrupted by a previous process", recovered)
     while not stop_event.is_set():
         try:
             processed = process_next_document()
