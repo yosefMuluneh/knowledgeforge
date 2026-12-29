@@ -27,7 +27,7 @@ from app.models import (
 )
 from app.reranking import TEIReranker
 from app.retrieval import search_chunks
-from app.storage import DocumentStorage, LocalDocumentStorage
+from app.storage import DocumentStorage, get_document_storage
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -61,7 +61,7 @@ class DocumentResponse(BaseModel):
 
 
 def get_storage() -> DocumentStorage:
-    return LocalDocumentStorage(settings.storage_root)
+    return get_document_storage()
 
 
 SessionDep = Annotated[Session, Depends(get_session)]

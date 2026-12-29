@@ -72,7 +72,15 @@ conversations using a locally hosted language model.
 See [Grounded assistant](docs/grounded-assistant.md) for model configuration,
 API endpoints, verification results and current limitations.
 
+## Deployment
+
+The free-tier deployment architecture and provider setup are documented in
+[Free-tier deployment](docs/free-tier-deployment.md). The deployment branch
+adds Render, Neon, Cloudflare R2, Gemini embeddings and Groq configuration.
+Do not expose the current API publicly until authentication and workspace
+ownership enforcement have been implemented.
+
 ## Project status
 
-Stages 1–4 are merged into main. Stage 5 has been implemented and verified
-on its feature branch. See the [roadmap](docs/roadmap.md) for progress.
+Stages 1–6 are merged into main. Free-tier deployment preparation is in progress
+on `feature/free-tier-deployment`. See the [roadmap](docs/roadmap.md) for progress.
