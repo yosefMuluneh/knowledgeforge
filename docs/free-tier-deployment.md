@@ -39,6 +39,8 @@ Create API keys and add them as Render secrets. Never prefix these variables wit
 
 Gemini embeddings are configured for 1,024 dimensions to preserve compatibility with the current `vector(1024)` column. The embedding model identity changes from local Qwen, so documents must be re-ingested or re-embedded before semantic search can return results from the new provider. Do not mix vectors from different models.
 
+Gemini API data-handling terms depend on the Google Cloud project's billing status, not only on whether a request uses free quota. Requests made through a project with an active billing account are treated as a Paid Service under Google's Gemini API terms, even when a free quota is available. For projects without active billing, the API is an Unpaid Service: submitted content and responses may be used to improve Google products, and human reviewers may process them. Do not submit sensitive, confidential, or personal information. Review the [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms) and current data-use terms for the project before enabling the provider.
+
 ### Render
 
 1. Connect the GitHub repository and select the `feature/free-tier-deployment` branch for initial validation.
