@@ -63,6 +63,8 @@ Web: http://localhost:3000. The frontend proxies API requests through a same-ori
 - Grounded answer generation with page-level citations.
 - Insufficient-evidence abstention.
 - Persistent conversations with ordered message history.
+- Google OpenID Connect sign-in with revocable server-side sessions.
+- Per-user workspace ownership and isolation across document, PDF, search, and conversation routes.
 
 ## Grounded assistant
 
@@ -75,10 +77,7 @@ API endpoints, verification results and current limitations.
 ## Deployment
 
 The free-tier deployment architecture and provider setup are documented in
-[Free-tier deployment](docs/free-tier-deployment.md). The deployment branch
-adds Render, Neon, Cloudflare R2, Gemini embeddings and Groq configuration.
-Do not expose the current API publicly until authentication and workspace
-ownership enforcement have been implemented.
+[Free-tier deployment](docs/free-tier-deployment.md). The hosted stack uses Render, Neon PostgreSQL-backed PDF storage, Gemini embeddings, and Groq answer generation. Google sign-in and workspace-level ownership enforcement are implemented on the authentication branch; see the deployment guide for OAuth configuration and migration notes.
 
 ## Project status
 

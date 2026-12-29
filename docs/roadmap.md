@@ -90,7 +90,8 @@ Branch: `feature/neon-document-storage`
 - [x] Single-process ingestion worker mode for free web hosting
 - [x] Render Docker deployment blueprint and environment documentation
 - [x] Hosted storage uses the existing SQLAlchemy/PostgreSQL dependencies
-- [ ] Implement authentication and workspace ownership before public exposure
+- [x] Google OpenID Connect sign-in, revocable server-side sessions, and workspace ownership enforcement
+- [ ] Add rate limiting, upload quotas, and abuse controls before unrestricted public exposure
 - [x] Local backend/frontend checks and Docker image build
 - [ ] Live Gemini provider integration tests and hosted deployment smoke tests
 - [ ] Deploy to free providers and run production smoke tests

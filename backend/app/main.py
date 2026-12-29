@@ -5,9 +5,11 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.auth import router as auth_router
 from app.config import settings
 from app.database import engine
 from app.routes import router
+from app.security import authentication_and_ownership
 from app.worker import run_worker
 
 
@@ -32,6 +34,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="KnowledgeForge API", version="0.1.0", lifespan=lifespan)
+app.middleware("http")(authentication_and_ownership)
+app.include_router(auth_router)
 app.include_router(router)
 
 
