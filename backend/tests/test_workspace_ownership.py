@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from unittest.mock import Mock
 from uuid import uuid4
 
+from sqlalchemy.dialects import postgresql
 from starlette.requests import Request
 
 from app.config import settings
@@ -9,7 +10,9 @@ from app.routes import WorkspaceCreate, create_workspace, list_workspaces
 
 
 def make_request(user_id):
-    request = Request({"type": "http", "method": "POST", "path": "/workspaces", "headers": []})
+    request = Request(
+        {"type": "http", "method": "POST", "path": "/workspaces", "headers": []}
+    )
     request.state.user_id = user_id
     return request
 
@@ -25,7 +28,9 @@ def test_create_workspace_assigns_authenticated_owner(monkeypatch):
 
     session.add.side_effect = persist
 
-    result = create_workspace(WorkspaceCreate(name="Private workspace"), make_request(user_id), session)
+    result = create_workspace(
+        WorkspaceCreate(name="Private workspace"), make_request(user_id), session
+    )
 
     assert result.name == "Private workspace"
     assert session.add.call_args.args[0].user_id == user_id
@@ -33,7 +38,6 @@ def test_create_workspace_assigns_authenticated_owner(monkeypatch):
 
 
 def test_list_workspaces_filters_by_authenticated_owner(monkeypatch):
-    from sqlalchemy.dialects import postgresql
     monkeypatch.setattr(settings, "auth_enabled", True)
     user_id = uuid4()
     session = Mock()
