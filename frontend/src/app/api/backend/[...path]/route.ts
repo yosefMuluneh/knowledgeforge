@@ -10,6 +10,10 @@ async function forward(request: Request, context: RouteContext) {
   const headers = new Headers();
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);
+  const cookie = request.headers.get("cookie");
+  if (cookie) headers.set("cookie", cookie);
+  const origin = request.headers.get("origin");
+  if (origin) headers.set("origin", origin);
 
   const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
   try {
@@ -18,13 +22,15 @@ async function forward(request: Request, context: RouteContext) {
       headers,
       body,
       cache: "no-store",
+      redirect: "manual",
       signal: AbortSignal.timeout(300_000),
     });
     const responseHeaders = new Headers();
-    for (const name of ["content-type", "content-disposition", "cache-control", "x-content-type-options"]) {
+    for (const name of ["content-type", "content-disposition", "cache-control", "x-content-type-options", "location"]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
+    for (const value of upstream.headers.getSetCookie()) responseHeaders.append("set-cookie", value);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "TimeoutError";
